@@ -10,6 +10,11 @@ export default function Home() {
         ¿Eres el negocio?{" "}
         <a href="/login">Entrar con Google</a> para gestionar tu agenda.
       </p>
+      <footer>
+        <a href="/privacidad">Aviso de Privacidad</a>
+        {" · "}
+        <a href="/terminos">Términos y Condiciones</a>
+      </footer>
     </main>
   );
 }
