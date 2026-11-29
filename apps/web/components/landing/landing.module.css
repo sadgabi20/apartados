@@ -646,16 +646,14 @@
 }
 
 .funciones {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
   gap: 24px;
   align-self: stretch;
 }
 
 .funcion {
-  flex: 1 1 0;
-  min-width: 256px;
+  min-width: 0;
   display: inline-flex;
   flex-direction: column;
   justify-content: flex-start;
@@ -835,7 +833,8 @@
   }
 
   .cards,
-  .ejemploCards {
+  .ejemploCards,
+  .funciones {
     grid-template-columns: 1fr;
   }
 
