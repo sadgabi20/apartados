@@ -17,7 +17,7 @@ services:
       - key: NODE_ENV
         value: production
       - key: CORS_ORIGINS
-        value: https://apartados-one.vercel.app
+        value: https://apartados.sadgabi20.dev
       - key: PEY_API_KEY
         sync: false
       - key: PEY_WEBHOOK_SECRET
