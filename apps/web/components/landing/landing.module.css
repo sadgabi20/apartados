@@ -44,18 +44,10 @@
   gap: 10px;
 }
 
-.logoMark {
+.logoImg {
   display: block;
   height: 28px;
   width: auto;
-}
-
-.logoWord {
-  font-family: var(--font-display), Georgia, serif;
-  font-weight: 600;
-  font-size: 22px;
-  line-height: 1;
-  color: var(--apt-text-main);
 }
 
 /* ---------- CTA ---------- */
