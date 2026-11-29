@@ -333,17 +333,17 @@
   max-width: 1090px;
 }
 
+/* Grid (no flex): las tarjetas estiran a la misma altura. En Figma no había
+   grid — desviación intencional respecto al export. */
 .cards {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
   gap: 8px;
   align-self: stretch;
 }
 
 .card {
-  flex: 1 1 0;
-  min-width: 256px;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -487,17 +487,17 @@
   max-width: 1090px;
 }
 
+/* Grid (no flex): los dos paneles estiran a la misma altura. En Figma no
+   había grid — desviación intencional respecto al export. */
 .ejemploCards {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
   gap: 16px;
   align-self: stretch;
 }
 
 .citaCard {
-  flex: 1 1 0;
-  min-width: 256px;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -548,8 +548,7 @@
 }
 
 .calendarCard {
-  flex: 1 1 0;
-  min-width: 256px;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -833,6 +832,11 @@
   .stepsWrap,
   .ejemploWrap {
     gap: 32px;
+  }
+
+  .cards,
+  .ejemploCards {
+    grid-template-columns: 1fr;
   }
 
   .ejemploPanel,
