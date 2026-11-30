@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Apartados — El anticipo que confirma la cita</title>
+<!--
+  MOCKUP — no es la landing en producción.
+  Basado en el header diseñado por Axel (logo, serifas, crema) y en la
+  paleta pedida: crema #F7F1E5, terracota #C2703D, oliva #7A7E46,
+  marrón oscuro #3B2F2F. Un solo archivo, CSS embebido, sin frameworks
+  ni imágenes externas: el logo es SVG inline.
+  Para llevarlo a la app: apps/web/app/page.tsx (Next.js).
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Lora:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --crema: #F7F1E5;
+    --crema-2: #FDF9F0;
+    --terracota: #C2703D;
+    --terracota-oscuro: #A85A2E;
+    --oliva: #7A7E46;
+    --oliva-claro: #E9EAD9;
+    --rosa: #E08A7E;
+    --tinta: #3B2F2F;
+    --tinta-suave: #6B5B52;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: var(--crema);
+    color: var(--tinta);
+    font-family: "Lora", Georgia, serif;
+    font-size: 17px;
+    line-height: 1.65;
+  }
+  h1, h2, h3, .marca { font-family: "Fraunces", Georgia, serif; }
+  a { color: var(--terracota-oscuro); }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 22px; }
+
+  /* ---------- Header (el diseño de Axel) ---------- */
+  header { padding: 34px 0 10px; text-align: center; position: relative; }
+  .sello {
+    display: inline-block;
+    font-family: "Fraunces", Georgia, serif;
+    font-size: 12px;
+    letter-spacing: .18em;
+    text-transform: uppercase;
+    color: var(--oliva);
+    border: 1px solid var(--oliva);
+    border-radius: 999px;
+    padding: 5px 14px;
+    margin-bottom: 18px;
+  }
+  .logo { width: 148px; height: auto; display: block; margin: 0 auto 6px; }
+  .marca { font-size: clamp(44px, 9vw, 72px); font-weight: 600; line-height: 1.05; letter-spacing: .01em; }
+  .tagline {
+    margin-top: 10px;
+    font-size: clamp(15px, 3.4vw, 19px);
+    letter-spacing: .22em;
+    text-transform: uppercase;
+    color: var(--tinta);
+  }
+
+  /* ---------- Hero ---------- */
+  .hero { text-align: center; padding: 44px 0 54px; }
+  .hero h1 { font-size: clamp(30px, 6vw, 48px); font-weight: 600; line-height: 1.15; max-width: 640px; margin: 0 auto 16px; }
+  .hero h1 em { font-style: italic; color: var(--terracota); }
+  .hero p { max-width: 560px; margin: 0 auto 26px; color: var(--tinta-suave); font-size: 18px; }
+  .cta {
+    display: inline-block;
+    background: var(--terracota);
+    color: #FFF8EE;
+    font-family: "Fraunces", Georgia, serif;
+    font-size: 18px;
+    font-weight: 600;
+    text-decoration: none;
+    padding: 14px 30px;
+    border-radius: 999px;
+  }
+  .cta:hover { background: var(--terracota-oscuro); }
+  .cta-secundario {
+    display: inline-block;
+    margin-left: 12px;
+    font-family: "Fraunces", Georgia, serif;
+    font-size: 18px;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+
+  /* ---------- Secciones ---------- */
+  section { padding: 52px 0; }
+  section h2 { font-size: clamp(26px, 5vw, 34px); font-weight: 600; text-align: center; margin-bottom: 8px; }
+  .sub { text-align: center; color: var(--tinta-suave); max-width: 560px; margin: 0 auto 34px; }
+  .pasos { display: grid; grid-template-columns: 1fr; gap: 18px; }
+  .paso {
+    background: var(--crema-2);
+    border: 1px solid #E7DCC8;
+    border-radius: 20px;
+    padding: 26px 24px;
+  }
+  .paso .num {
+    font-family: "Fraunces", Georgia, serif;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--terracota);
+    letter-spacing: .14em;
+    text-transform: uppercase;
+  }
+  .paso h3 { font-size: 22px; margin: 8px 0 6px; }
+  .paso p { color: var(--tinta-suave); font-size: 16px; }
+
+  .publico { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+  .chip {
+    background: var(--oliva-claro);
+    color: #4C4F2E;
+    font-family: "Fraunces", Georgia, serif;
+    font-size: 18px;
+    padding: 12px 22px;
+    border-radius: 999px;
+  }
+
+  /* ---------- Ejemplo real ---------- */
+  .ejemplo {
+    background: var(--crema-2);
+    border: 1px solid #E7DCC8;
+    border-radius: 24px;
+    padding: 30px 26px;
+    max-width: 620px;
+    margin: 0 auto;
+    text-align: center;
+  }
+  .ejemplo .negocio { font-family: "Fraunces", Georgia, serif; font-size: 15px; letter-spacing: .16em; text-transform: uppercase; color: var(--oliva); }
+  .ejemplo h3 { font-size: 28px; margin: 8px 0 4px; }
+  .ejemplo .detalle { color: var(--tinta-suave); }
+  .ejemplo .precio { font-family: "Fraunces", Georgia, serif; font-size: 40px; font-weight: 700; color: var(--terracota); margin: 14px 0 2px; }
+  .ejemplo .precio small { font-size: 16px; font-weight: 500; color: var(--tinta-suave); }
+  .ejemplo .cta { margin-top: 18px; }
+
+  /* ---------- Confianza ---------- */
+  .confianza { display: grid; grid-template-columns: 1fr; gap: 18px; }
+  .punto { text-align: center; padding: 0 10px; }
+  .punto h3 { font-size: 21px; margin-bottom: 6px; }
+  .punto p { color: var(--tinta-suave); font-size: 16px; }
+
+  /* ---------- Cierre / footer ---------- */
+  .cierre { text-align: center; padding: 56px 0 40px; }
+  .cierre h2 { margin-bottom: 20px; }
+  footer {
+    border-top: 1px solid #E7DCC8;
+    padding: 22px 0 34px;
+    text-align: center;
+    color: var(--tinta-suave);
+    font-size: 14px;
+  }
+  footer .marca-mini { font-family: "Fraunces", Georgia, serif; font-size: 18px; color: var(--tinta); }
+
+  @media (min-width: 720px) {
+    .pasos { grid-template-columns: repeat(3, 1fr); }
+    .confianza { grid-template-columns: repeat(3, 1fr); }
+    header { padding-top: 44px; }
+  }
+</style>
+</head>
+<body>
+
+<header class="wrap">
+  <span class="sello">Participa del Hackatón México 2026</span>
+  <!-- Logo: recreación en SVG del header de Axel. Franja diagonal
+       más cerrada que en el original, para que las dos piezas se
+       lean como una sola marca. -->
+  <svg class="logo" viewBox="0 0 200 92" role="img" aria-label="Logo de Apartados">
+    <defs>
+      <linearGradient id="naranja" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#D97E3F"/>
+        <stop offset="1" stop-color="#C2703D"/>
+      </linearGradient>
+      <linearGradient id="rosa" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#E89A90"/>
+        <stop offset="1" stop-color="#DD7A6E"/>
+      </linearGradient>
+    </defs>
+    <path fill="url(#naranja)" d="M16 12 L92 12 L52 80 L16 80 Q6 80 6 70 L6 22 Q6 12 16 12 Z"/>
+    <path fill="url(#rosa)" d="M100 12 L184 12 Q194 12 194 22 L194 70 Q194 80 184 80 L60 80 Z"/>
+  </svg>
+  <p class="marca">Apartados</p>
+  <p class="tagline">El anticipo que confirma la cita</p>
+</header>
+
+<main>
+  <div class="hero wrap">
+    <h1>Tu hora apartada, <em>tu cliente seguro.</em></h1>
+    <p>El cliente aparta su cita pagando un pequeño anticipo por CoDi. Esa hora queda confirmada y bloqueada en tu calendario: ya no hay plantones ni huecos perdidos.</p>
+    <a class="cta" href="/b/barberia-demo">Apartar una cita</a>
+    <a class="cta-secundario" href="/login">Soy un negocio →</a>
+  </div>
+
+  <section class="wrap">
+    <h2>Cómo funciona</h2>
+    <p class="sub">Tres pasos, sin apps nuevas que aprender: tu calendario de Google sigue siendo la agenda.</p>
+    <div class="pasos">
+      <div class="paso">
+        <p class="num">Paso 1</p>
+        <h3>Elige tu hora</h3>
+        <p>El cliente ve tus horarios reales, directo de tu calendario de Google.</p>
+      </div>
+      <div class="paso">
+        <p class="num">Paso 2</p>
+        <h3>Apártala con CoDi</h3>
+        <p>Paga un anticipo escaneando un QR. Sin comisión, con Banxico de por medio.</p>
+      </div>
+      <div class="paso">
+        <p class="num">Paso 3</p>
+        <h3>Llega a tu cita</h3>
+        <p>La hora queda bloqueada y confirmada. Si no se paga, el hueco se libera solo.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap">
+    <h2>Para quién es</h2>
+    <p class="sub">Para los negocios de barrio que viven de su agenda.</p>
+    <div class="publico">
+      <span class="chip">Barberías</span>
+      <span class="chip">Dentistas</span>
+      <span class="chip">Talleres</span>
+      <span class="chip">Estudios de uñas</span>
+      <span class="chip">Tatuajes</span>
+    </div>
+  </section>
+
+  <section class="wrap">
+    <h2>Un ejemplo real</h2>
+    <p class="sub">Así se ve una reserva con Apartados, hoy mismo.</p>
+    <div class="ejemplo">
+      <p class="negocio">Barbería Demo</p>
+      <h3>Corte + barba</h3>
+      <p class="detalle">60 minutos · hoy, en el horario que elijas</p>
+      <p class="precio">$50 <small>MXN de anticipo</small></p>
+      <p class="detalle">El anticipo es del negocio y la hora queda bloqueada en su calendario.</p>
+      <a class="cta" href="/b/barberia-demo">Reservar en la demo</a>
+    </div>
+  </section>
+
+  <section class="wrap">
+    <h2>Por qué confiar</h2>
+    <div class="confianza">
+      <div class="punto">
+        <h3>Pago por CoDi</h3>
+        <p>El cobro va por CoDi de Banxico, con Pey. Sin comisión y sin que Apartados toque el dinero.</p>
+      </div>
+      <div class="punto">
+        <h3>Tu calendario manda</h3>
+        <p>Google Calendar sigue siendo tu fuente de verdad. Nada de aprender otra agenda.</p>
+      </div>
+      <div class="punto">
+        <h3>Sin plantones</h3>
+        <p>Quien aparta, paga. Y si no paga a tiempo, su hora se libera sola para otro cliente.</p>
+      </div>
+    </div>
+  </section>
+
+  <div class="cierre wrap">
+    <h2>¿Listo para dejar de perder horas?</h2>
+    <a class="cta" href="/login">Crear mi agenda con Google</a>
+  </div>
+</main>
+
+<footer>
+  <p><span class="marca-mini">Apartados</span> · El anticipo que confirma la cita</p>
+  <p>Hecho para Hackatón México 2026 · apartados.app</p>
+</footer>
+
+</body>
+</html>

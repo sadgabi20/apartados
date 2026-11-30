@@ -1,20 +1,42 @@
+import { Playfair_Display, Libre_Caslon_Text } from "next/font/google";
+import styles from "../components/landing/landing.module.css";
+import Nav from "../components/landing/Nav";
+import Hero from "../components/landing/Hero";
+import Steps from "../components/landing/Steps";
+import BusinessPills from "../components/landing/BusinessPills";
+import Example from "../components/landing/Example";
+import Benefits from "../components/landing/Benefits";
+import CtaBanner from "../components/landing/CtaBanner";
+import Footer from "../components/landing/Footer";
+
+const display = Playfair_Display({
+  subsets: ["latin"],
+  weight: "600",
+  variable: "--font-display",
+});
+
+const bodyFont = Libre_Caslon_Text({
+  subsets: ["latin"],
+  weight: "400",
+  variable: "--font-body",
+});
+
+/** Landing de Apartados, port del diseño de Figma (design/landing-lead.svelte). */
 export default function Home() {
   return (
-    <main>
-      <h1>Apartados</h1>
-      <p>El anticipo con CoDi que confirma la cita. Reserva demo:</p>
-      <p>
-        <a href="/b/barberia-demo">Barbería Demo — Corte + barba, anticipo $50 MXN</a>
-      </p>
-      <p>
-        ¿Eres el negocio?{" "}
-        <a href="/login">Entrar con Google</a> para gestionar tu agenda.
-      </p>
-      <footer>
-        <a href="/privacidad">Aviso de Privacidad</a>
-        {" · "}
-        <a href="/terminos">Términos y Condiciones</a>
-      </footer>
-    </main>
+    <div
+      className={`${display.variable} ${bodyFont.variable} ${styles.landing}`}
+    >
+      <Nav />
+      <main>
+        <Hero />
+        <Steps />
+        <BusinessPills />
+        <Example />
+        <Benefits />
+        <CtaBanner />
+      </main>
+      <Footer />
+    </div>
   );
 }
