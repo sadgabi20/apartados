@@ -1,6 +1,7 @@
 "use client";
 
-import { useSearchParams } from "next/navigation";
+import { useEffect } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import Logo from "../../components/landing/Logo";
 import CtaButton from "../../components/landing/CtaButton";
 import styles from "../../components/landing/secondary.module.css";
@@ -9,6 +10,7 @@ const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001";
 
 /** Formulario de login (client component): lee ?next y ?error de la URL. */
 export default function LoginForm() {
+  const router = useRouter();
   const params = useSearchParams();
   const next = params.get("next") ?? "";
   const error = params.get("error");
@@ -16,6 +18,23 @@ export default function LoginForm() {
   const href = returnTo
     ? `${API}/auth/google?returnTo=${encodeURIComponent(returnTo)}`
     : `${API}/auth/google`;
+
+  // Sesión ya iniciada: directo al destino pedido (?next válido) o al
+  // dashboard si no hay destino (next ausente, vacío o inválido), sin
+  // dejar /login en el historial. Sin sesión se muestra el login normal.
+  // Mismo chequeo que el dashboard: GET /auth/me con la cookie de sesión.
+  useEffect(() => {
+    let cancelado = false;
+    fetch(`${API}/auth/me`, { credentials: "include" })
+      .then((r) => {
+        if (!cancelado && r.ok)
+          router.replace(returnTo === "" ? "/dashboard" : returnTo);
+      })
+      .catch(() => {});
+    return () => {
+      cancelado = true;
+    };
+  }, [router, returnTo]);
 
   return (
     <div className={styles.login}>
