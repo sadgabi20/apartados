@@ -9,14 +9,16 @@ export default function Footer() {
   return (
     <footer className={styles.footer}>
       <div className={styles.footerWrap}>
-        <Logo />
-        <p className={styles.footerTagline}>El anticipo que confirma la cita</p>
-        <p className={styles.footerCopy}>apartados · © 2026</p>
+        <div className={styles.footerBrand}>
+          <Logo />
+          <p className={styles.footerTagline}>El anticipo que confirma la cita</p>
+        </div>
         <nav className={styles.footerLinks} aria-label="Enlaces del pie">
           <a href="/privacidad">Aviso de Privacidad</a>
           <a href="/terminos">Términos y Condiciones</a>
           <a href="/login">¿Eres el negocio? Entrar con Google</a>
         </nav>
+        <p className={styles.footerCopy}>Apartados · © 2026</p>
       </div>
     </footer>
   );
