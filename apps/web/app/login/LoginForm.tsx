@@ -19,16 +19,16 @@ export default function LoginForm() {
     ? `${API}/auth/google?returnTo=${encodeURIComponent(returnTo)}`
     : `${API}/auth/google`;
 
-  // Sesión ya iniciada y sin destino pedido (?next ausente o vacío):
-  // directo al dashboard, sin dejar /login en el historial. Con ?next
-  // válido no se redirige: el botón de Google lleva a ese destino.
+  // Sesión ya iniciada: directo al destino pedido (?next válido) o al
+  // dashboard si no hay destino (next ausente, vacío o inválido), sin
+  // dejar /login en el historial. Sin sesión se muestra el login normal.
   // Mismo chequeo que el dashboard: GET /auth/me con la cookie de sesión.
   useEffect(() => {
-    if (returnTo !== "") return;
     let cancelado = false;
     fetch(`${API}/auth/me`, { credentials: "include" })
       .then((r) => {
-        if (!cancelado && r.ok) router.replace("/dashboard");
+        if (!cancelado && r.ok)
+          router.replace(returnTo === "" ? "/dashboard" : returnTo);
       })
       .catch(() => {});
     return () => {
