@@ -23,12 +23,12 @@ const bodyFont = Libre_Caslon_Text({
  * cubra al menos el viewport completo, con el footer pegado abajo en
  * páginas cortas.
  */
-export default function PageShell({ children }: { children: React.ReactNode }) {
+export default function PageShell({ showNav = true, children }: { showNav?: boolean, children: React.ReactNode }) {
   return (
     <div
       className={`${display.variable} ${bodyFont.variable} ${styles.landing} ${styles.shell}`}
     >
-      <Nav />
+      {showNav && <Nav />}
       <main>{children}</main>
       <Footer />
     </div>

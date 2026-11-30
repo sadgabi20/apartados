@@ -131,7 +131,14 @@
 
 /* ---------- Nav ---------- */
 
+/* Nav fijo al hacer scroll: sticky lo mantiene en el flujo (sin hueco de
+   80px ni salto de layout como daría fixed) y queda pegado arriba. El
+   fondo crema ya es opaco, así que el contenido no se transparenta al
+   pasar por debajo. z-index 10: no hay otro z-index en este módulo. */
 .nav {
+  position: sticky;
+  top: 0;
+  z-index: 10;
   display: flex;
   justify-content: center;
   align-items: center;

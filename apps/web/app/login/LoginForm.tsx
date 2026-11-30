@@ -21,7 +21,7 @@ export default function LoginForm() {
     <div className={styles.login}>
       <div className={styles.loginCard}>
         <Logo />
-        <h1 className={styles.loginTitle}>Entrar — Apartados</h1>
+        <h1 className={styles.loginTitle}>Iniciar Sesión</h1>
         <p className={styles.loginSubtitle}>
           Solo para dueños de negocio. Los clientes entran con su link de
           confirmación.

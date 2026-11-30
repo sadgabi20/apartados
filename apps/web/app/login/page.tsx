@@ -9,7 +9,7 @@ import LoginForm from "./LoginForm";
 
 export default function LoginPage() {
   return (
-    <PageShell>
+    <PageShell showNav={false}>
       <Suspense>
         <LoginForm />
       </Suspense>
