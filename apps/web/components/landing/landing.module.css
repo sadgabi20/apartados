@@ -20,6 +20,22 @@
   font-family: var(--font-body), Georgia, serif;
 }
 
+/* PageShell: el contenido cubre al menos el viewport completo. En páginas
+   cortas (login) el footer queda pegado abajo; en páginas largas sigue al
+   contenido. El margin -24px de .landing ya pone el borde superior en y=0
+   del viewport, así que 100vh es exactamente el viewport, sin scroll
+   fantasma. 100dvh cubre la barra dinámica del navegador en móvil. */
+.shell {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+.shell > main {
+  flex: 1 1 auto;
+}
+
 .landing *,
 .landing *::before,
 .landing *::after {

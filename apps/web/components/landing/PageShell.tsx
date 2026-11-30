@@ -19,12 +19,14 @@ const bodyFont = Libre_Caslon_Text({
  * Envoltorio para páginas secundarias (términos, privacidad, login) con el
  * diseño de la landing: fuentes + tokens + Nav + Footer, sin duplicar
  * definiciones. La clase .landing también compensa el padding de 24px que
- * el layout global pone en <body>.
+ * el layout global pone en <body>. La clase .shell hace que el contenido
+ * cubra al menos el viewport completo, con el footer pegado abajo en
+ * páginas cortas.
  */
 export default function PageShell({ children }: { children: React.ReactNode }) {
   return (
     <div
-      className={`${display.variable} ${bodyFont.variable} ${styles.landing}`}
+      className={`${display.variable} ${bodyFont.variable} ${styles.landing} ${styles.shell}`}
     >
       <Nav />
       <main>{children}</main>
