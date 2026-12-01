@@ -54,7 +54,7 @@ como archivo como siempre, nunca se pegan secretos en chat ni en el repo).
 | `GOOGLE_CLIENT_ID` | El de GCP, proyecto Apartados |
 | `GOOGLE_CLIENT_SECRET` | El de GCP |
 | `GOOGLE_REDIRECT_URI` | `https://<tu-api>.onrender.com/google/callback` (la URL que te dé Render en el paso 4; hay que añadirla también en GCP, ver "Después del deploy") |
-| `CORS_ORIGINS` | `https://apartados.app` (ya viene en `render.yaml`) |
+| `CORS_ORIGINS` | `https://apartados.app,https://www.apartados.app` (ya viene en `render.yaml`; van los dos porque el apex redirige a www en Vercel) |
 | `NODE_ENV` | `production` (ya viene en `render.yaml`) |
 
 Cuando el PR #3 (auth Fase 1) esté mergeado, añade también estas tres:
