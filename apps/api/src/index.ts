@@ -56,7 +56,15 @@ async function main() {
   // credentials: true — la cookie de sesión (httpOnly) tiene que viajar
   // cross-origin en prod (web en Vercel, API en otro dominio). Orígenes
   // explícitos, nunca "*".
-  await app.register(cors, { origin: corsOrigins, credentials: true });
+  // methods: explícito — el default de @fastify/cors es solo
+  // 'GET,HEAD,POST' y el navegador bloquea en el preflight cualquier
+  // PATCH/PUT/DELETE (el toggle de visibilidad de /negocio/[slug] moría
+  // ahí: "Method PATCH is not allowed by Access-Control-Allow-Methods").
+  await app.register(cors, {
+    origin: corsOrigins,
+    credentials: true,
+    methods: ["GET", "HEAD", "PUT", "PATCH", "POST", "DELETE"],
+  });
 
   // El webhook de Pey se verifica sobre el cuerpo crudo: guardarlo antes
   // de parsear. Sin esto, la firma nunca cuadra.
