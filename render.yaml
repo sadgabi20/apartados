@@ -17,7 +17,7 @@ services:
       - key: NODE_ENV
         value: production
       - key: CORS_ORIGINS
-        value: https://apartados.app
+        value: https://apartados.app,https://www.apartados.app
       - key: PEY_API_KEY
         sync: false
       - key: PEY_WEBHOOK_SECRET
