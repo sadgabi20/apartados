@@ -1,0 +1,35 @@
+name: 'Solicitar Función'
+description: Solicitar una nueva función de Apartados
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ¡Gracias por tomarte el tiempo de solicitar esta función!
+  - type: textarea
+    id: problem
+    attributes:
+      label: Descripción del problema
+      description: Por favor, proporciona una descripción clara y concisa del problema que resolvería esta función. Cuanta más información puedas dar aquí, mejor.
+      placeholder: Siempre me frustra cuando...
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: Solución propuesta
+      description: Por favor, describe de manera clara y concisa lo que te gustaría que sucediera.
+      placeholder: Me gustaría ver...
+    validations:
+      required: true
+  - type: dropdown
+    id: importance
+    attributes:
+      label: Importancia
+      description: ¿Qué tan importante es esta característica para ti?
+      options:
+        - Deseable
+        - Facilitaría las cosas
+        - No puedo usar Apartados sin eso
+    validations:
+      required: true
