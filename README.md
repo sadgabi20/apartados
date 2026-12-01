@@ -46,4 +46,4 @@ La web nunca habla directo con Pey ni con Google: solo llama a la API, que es la
 
 ## Hackatón México 2026
 
-Apartados participa en Hackatón México 2026, con integración de Pey / CoDi. Dominio: https://apartados.sadgabi20.dev/
+Apartados participa en Hackatón México 2026, con integración de Pey / CoDi. Dominio: https://apartados.app/
