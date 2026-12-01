@@ -1,0 +1,38 @@
+name: "\U0001F41E Reporte de Error"
+description: Informar un problema con Apartados
+labels: ['triage: bug']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ¡Gracias por tomarte el tiempo de completar este informe de error!
+  - type: textarea
+    id: bug-description
+    attributes:
+      label: Descripción del error
+      description: Una descripción clara y concisa de en qué consiste el error. Si piensas enviar una solicitud de incorporación de cambios (PR) para este problema, indícalo en la descripción. ¡Gracias!
+      placeholder: Descripción del errors
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Reproducción
+      description: Por favor, enumera todos los pasos necesarios para reproducir el error. Si un informe es impreciso (por ejemplo, si solo incluye un mensaje de error genérico) y no incluye los pasos para reproducirlo, se le asignará la etiqueta «se necesita reproducción». Si no se proporcionan los pasos para reproducirlo dentro de un plazo razonable, el caso se cerrará.
+      placeholder: Reproducción
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Registros
+      description: 'Por favor, incluye los registros de la consola del navegador y del servidor correspondientes al momento en que ocurrió este error. Si es posible, incluye también una reproducción del problema. Intenta no insertar una imagen, sino copiar y pegar el texto del registro.'
+      render: shell
+  - type: textarea
+    id: severity
+    attributes:
+      label: Severidad
+      description: Describe en una sola frase qué tan grave es este error y por qué es importante solucionarlo (p. ej., Alto; falla total en la compilación)
+      placeholder: Severidad; qué afecta
+    validations:
+      required: true
