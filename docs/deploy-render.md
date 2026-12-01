@@ -54,14 +54,14 @@ como archivo como siempre, nunca se pegan secretos en chat ni en el repo).
 | `GOOGLE_CLIENT_ID` | El de GCP, proyecto Apartados |
 | `GOOGLE_CLIENT_SECRET` | El de GCP |
 | `GOOGLE_REDIRECT_URI` | `https://<tu-api>.onrender.com/google/callback` (la URL que te dé Render en el paso 4; hay que añadirla también en GCP, ver "Después del deploy") |
-| `CORS_ORIGINS` | `https://apartados.sadgabi20.dev` (ya viene en `render.yaml`) |
+| `CORS_ORIGINS` | `https://apartados.app` (ya viene en `render.yaml`) |
 | `NODE_ENV` | `production` (ya viene en `render.yaml`) |
 
 Cuando el PR #3 (auth Fase 1) esté mergeado, añade también estas tres:
 
 | Variable | Valor |
 |---|---|
-| `WEB_URL` | `https://apartados.sadgabi20.dev` |
+| `WEB_URL` | `https://apartados.app` |
 | `AUTH_GOOGLE_REDIRECT_URI` | `https://<tu-api>.onrender.com/auth/google/callback` |
 | `OAUTH_STATE_SECRET` | Generado con `openssl rand -hex 32`, distinto por entorno |
 
@@ -122,7 +122,7 @@ te deja entrar como dueño.
    paso 4, sin `/` al final).
 2. **Redeploy** (las variables `NEXT_PUBLIC_*` se fijan en el build, no
    basta con guardarlas).
-3. Verifica en producción: `https://apartados.sadgabi20.dev/b/barberia-demo`
+3. Verifica en producción: `https://apartados.app/b/barberia-demo`
    debe mostrar los 8 horarios (10:00–17:00) en vez del error rojo
    "No se pudo contactar a la API".
 
