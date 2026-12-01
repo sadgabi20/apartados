@@ -16,7 +16,8 @@ const bodyFont = Libre_Caslon_Text({
 });
 
 /**
- * Envoltorio para páginas secundarias (términos, privacidad, login) con el
+ * Envoltorio para páginas secundarias (términos, privacidad, login) y de
+ * la app (reserva, confirmar, dashboard, negocio, onboarding) con el
  * diseño de la landing: fuentes + tokens + Nav + Footer, sin duplicar
  * definiciones. La clase .landing también compensa el padding de 24px que
  * el layout global pone en <body>. La clase .shell hace que el contenido

@@ -12,6 +12,8 @@
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import QrCodeImage from "../../../components/qr-code";
+import PageShell from "../../../components/landing/PageShell";
+import styles from "../../../components/landing/secondary.module.css";
 import { apiErrorMessage } from "../../../lib/api-error";
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001";
@@ -168,74 +170,105 @@ export default function BookingPage() {
 
   if (business?.agendaVisibility === "private") {
     return (
-      <main>
-        <h1>Reserva — {business.name}</h1>
-        <p>
-          Esta agenda es privada. Para apartar tu cita, contacta directamente al
-          negocio por WhatsApp o teléfono y te mandarán tu link de confirmación y pago.
-        </p>
-      </main>
+      <PageShell>
+        <div className={`${styles.app} ${styles.appNarrow}`}>
+          <div className={styles.card}>
+            <h1 className={styles.cardTitle}>Reserva — {business.name}</h1>
+            <p>
+              Esta agenda es privada. Para apartar tu cita, contacta directamente al
+              negocio por WhatsApp o teléfono y te mandarán tu link de confirmación y pago.
+            </p>
+          </div>
+        </div>
+      </PageShell>
     );
   }
 
   return (
-    <main>
-      <h1>Reserva — {slug}</h1>
-      {service && (
-        <p>
-          {service.name} · {service.durationMin} min · anticipo ${service.depositAmount} MXN
-          {google === "not-configured" && " · (Google Calendar aún no conectado: huecos sin filtrar)"}
-        </p>
-      )}
-      <label>
-        Fecha:{" "}
-        <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
-      </label>
-      <p>
-        <input placeholder="Tu nombre" value={name} onChange={(e) => setName(e.target.value)} />
-        <input placeholder="Tu teléfono" value={phone} onChange={(e) => setPhone(e.target.value)} />
-      </p>
-      {error && <p style={{ color: "red" }}>{error}</p>}
-      <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-        {slots.map((s) => (
-          <button key={s} onClick={() => reserve(s)} disabled={qrLoading}>
-            {s.slice(11, 16)}
-          </button>
-        ))}
-      </div>
-      {appointment && (
-        <section>
-          <h2>
-            {status === "confirmed"
-              ? "✅ Cita confirmada"
-              : status === "released"
-                ? "La hora se liberó (no llegó el pago en 10 min)"
-                : "Paga tu anticipo antes de que se libere la hora"}
-          </h2>
-          <p>
-            {appointment.startAt} · anticipo ${appointment.depositAmount} MXN
-          </p>
-          {status === "hold" && !qrPayload && qrLoading && (
-            <p>
-              Tu hora está apartada… Generando QR… Esto puede tardar unos
-              minutos, no cierres la página.
+    <PageShell>
+      <div className={styles.app}>
+        <div className={styles.appTitleRow}>
+          <h1 className={styles.appTitle}>Reserva — {slug}</h1>
+          {service && (
+            <p className={styles.appSubtitle}>
+              {service.name} · {service.durationMin} min · anticipo ${service.depositAmount} MXN
+              {google === "not-configured" && " · (Google Calendar aún no conectado: huecos sin filtrar)"}
             </p>
           )}
-          {status === "hold" && !qrPayload && !qrLoading && (
-            <p>
-              <button onClick={() => requestQr(appointment.id)}>
-                Reintentar pago
+        </div>
+        <div className={styles.card}>
+          <label className={styles.field}>
+            Fecha
+            <input
+              className={styles.input}
+              type="date"
+              value={date}
+              onChange={(e) => setDate(e.target.value)}
+            />
+          </label>
+          <div className={styles.fieldRow}>
+            <label className={styles.field}>
+              Tu nombre
+              <input
+                className={styles.input}
+                placeholder="Tu nombre"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+              />
+            </label>
+            <label className={styles.field}>
+              Tu teléfono
+              <input
+                className={styles.input}
+                placeholder="Tu teléfono"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+              />
+            </label>
+          </div>
+          {error && <p className={styles.error}>{error}</p>}
+          <div className={styles.slotGrid}>
+            {slots.map((s) => (
+              <button key={s} className={styles.slotBtn} onClick={() => reserve(s)} disabled={qrLoading}>
+                {s.slice(11, 16)}
               </button>
+            ))}
+          </div>
+        </div>
+        {appointment && (
+          <section className={`${styles.card} ${styles.qrCard}`}>
+            <h2 className={styles.cardTitle}>
+              {status === "confirmed"
+                ? "✅ Cita confirmada"
+                : status === "released"
+                  ? "La hora se liberó (no llegó el pago en 10 min)"
+                  : "Paga tu anticipo antes de que se libere la hora"}
+            </h2>
+            <p>
+              {appointment.startAt} · anticipo ${appointment.depositAmount} MXN
             </p>
-          )}
-          {status === "hold" && qrPayload && (
-            <>
-              <QrCodeImage payload={qrPayload} />
-              <p>Escanea el QR con tu app bancaria (CoDi). Tienes 10 minutos.</p>
-            </>
-          )}
-        </section>
-      )}
-    </main>
+            {status === "hold" && !qrPayload && qrLoading && (
+              <p>
+                Tu hora está apartada… Generando QR… Esto puede tardar unos
+                minutos, no cierres la página.
+              </p>
+            )}
+            {status === "hold" && !qrPayload && !qrLoading && (
+              <p>
+                <button className={styles.btn} onClick={() => requestQr(appointment.id)}>
+                  Reintentar pago
+                </button>
+              </p>
+            )}
+            {status === "hold" && qrPayload && (
+              <>
+                <QrCodeImage payload={qrPayload} />
+                <p>Escanea el QR con tu app bancaria (CoDi). Tienes 10 minutos.</p>
+              </>
+            )}
+          </section>
+        )}
+      </div>
+    </PageShell>
   );
 }

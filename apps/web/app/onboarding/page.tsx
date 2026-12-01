@@ -12,6 +12,8 @@
 import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import BankAccountSection from "../../components/bank-account-section";
+import PageShell from "../../components/landing/PageShell";
+import styles from "../../components/landing/secondary.module.css";
 import { apiErrorMessage } from "../../lib/api-error";
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001";
@@ -140,23 +142,42 @@ function OnboardingContent() {
   const connectHref = created
     ? `${API}/google/auth?slug=${created.slug}&redirect=${encodeURIComponent(`/onboarding?slug=${created.slug}`)}`
     : "";
+  const stepIndex =
+    step === "form" ? 0 : step === "payments" ? 1 : step === "connect" ? 2 : 3;
+  const stepLabels = ["Datos del negocio", "Cuenta de pagos", "Calendario", "¡Listo!"];
 
   return (
-    <main>
-      <h1>Crear tu negocio</h1>
+    <PageShell showNav={false}>
+      <div className={styles.app}>
+        <div className={styles.appTitleRow}>
+          <h1 className={styles.appTitle}>Crear tu negocio</h1>
+        </div>
+        <ol className={styles.steps}>
+          {stepLabels.map((label, i) => (
+            <li
+              key={label}
+              className={`${styles.step} ${i < stepIndex ? styles.stepDone : i === stepIndex ? styles.stepActive : ""}`}
+            >
+              <span className={styles.stepNum}>{i < stepIndex ? "✓" : i + 1}</span>
+              {label}
+            </li>
+          ))}
+        </ol>
 
-      {step === "form" && (
-        <section>
-          <p>
-            <label>
-              Nombre del negocio:{" "}
-              <input value={name} onChange={(e) => onNameChange(e.target.value)} />
-            </label>
-          </p>
-          <p>
-            <label>
-              Slug (así sale en tu link):{" "}
+        {step === "form" && (
+          <section className={styles.card}>
+            <label className={styles.field}>
+              Nombre del negocio
               <input
+                className={styles.input}
+                value={name}
+                onChange={(e) => onNameChange(e.target.value)}
+              />
+            </label>
+            <label className={styles.field}>
+              Slug (así sale en tu link)
+              <input
+                className={styles.input}
                 value={slug}
                 onChange={(e) => {
                   setSlugTouched(true);
@@ -164,125 +185,142 @@ function OnboardingContent() {
                 }}
               />
             </label>
-            {slug && <span> — tu link será /b/{slug}</span>}
-          </p>
-          <h2>Primer servicio</h2>
-          <p>
-            <label>
-              Nombre:{" "}
-              <input value={serviceName} onChange={(e) => setServiceName(e.target.value)} />
-            </label>
-          </p>
-          <p>
-            <label>
-              Duración (min):{" "}
+            {slug && <p className={styles.inputHint}>Tu link será /b/{slug}</p>}
+            <h2 className={styles.cardTitle}>Primer servicio</h2>
+            <label className={styles.field}>
+              Nombre
               <input
-                type="number"
-                min={15}
-                max={480}
-                value={durationMin}
-                onChange={(e) => setDurationMin(Number(e.target.value))}
-              />
-            </label>{" "}
-            <label>
-              Anticipo ($ MXN):{" "}
-              <input
-                type="number"
-                min={0}
-                value={depositAmount}
-                onChange={(e) => setDepositAmount(Number(e.target.value))}
+                className={styles.input}
+                value={serviceName}
+                onChange={(e) => setServiceName(e.target.value)}
               />
             </label>
-          </p>
-          <h2>¿Cómo recibes las citas?</h2>
-          <p>
-            <label>
+            <div className={styles.fieldRow}>
+              <label className={styles.field}>
+                Duración (min)
+                <input
+                  className={styles.input}
+                  type="number"
+                  min={15}
+                  max={480}
+                  value={durationMin}
+                  onChange={(e) => setDurationMin(Number(e.target.value))}
+                />
+              </label>
+              <label className={styles.field}>
+                Anticipo ($ MXN)
+                <input
+                  className={styles.input}
+                  type="number"
+                  min={0}
+                  value={depositAmount}
+                  onChange={(e) => setDepositAmount(Number(e.target.value))}
+                />
+              </label>
+            </div>
+            <h2 className={styles.cardTitle}>¿Cómo recibes las citas?</h2>
+            <label className={styles.radioCard}>
               <input
                 type="radio"
                 name="visibility"
                 checked={visibility === "public"}
                 onChange={() => setVisibility("public")}
               />{" "}
-              Pública — cualquiera ve disponibilidad y reserva en /b/{slug || "tu-negocio"}
+              <span>
+                <strong>Pública</strong> — cualquiera ve disponibilidad y reserva en /b/{slug || "tu-negocio"}
+              </span>
             </label>
-          </p>
-          <p>
-            <label>
+            <label className={styles.radioCard}>
               <input
                 type="radio"
                 name="visibility"
                 checked={visibility === "private"}
                 onChange={() => setVisibility("private")}
               />{" "}
-              Privada — nadie ve disponibilidad; tú apartas y mandas el link por WhatsApp
+              <span>
+                <strong>Privada</strong> — nadie ve disponibilidad; tú apartas y mandas el link por WhatsApp
+              </span>
             </label>
-          </p>
-          {error && <p style={{ color: "red" }}>{error}</p>}
-          <p>
-            <button onClick={createBusiness} disabled={saving}>
-              {saving ? "Creando…" : "Crear negocio"}
-            </button>
-          </p>
-        </section>
-      )}
-
-      {step === "payments" && created && (
-        <section>
-          <h2>{created.name} creado ✓</h2>
-          <p>¿Dónde quieres recibir los anticipos?</p>
-          <BankAccountSection slug={created.slug} />
-          <p>
-            <button onClick={() => setStep("connect")}>Continuar</button>{" "}
-            <button onClick={() => setStep("connect")}>Saltar por ahora</button>
-          </p>
-          <p>
-            Si la saltas, los anticipos se cobran con la cuenta de Apartados
-            hasta que conectes la tuya desde la página del negocio.
-          </p>
-        </section>
-      )}
-
-      {step === "connect" && created && (
-        <section>
-          <h2>{created.name} creado ✓</h2>
-          {error && <p style={{ color: "red" }}>{error}</p>}
-          <p>
-            Conecta tu Google Calendar para que la disponibilidad se cruce con
-            tus eventos reales. Sin conectar, se muestran todos los huecos.
-          </p>
-          <p>
-            <a href={connectHref}>Conectar Google Calendar</a>
-          </p>
-          <p>
-            <button onClick={() => setStep("done")}>Saltar por ahora</button>
-          </p>
-        </section>
-      )}
-
-      {step === "done" && created && (
-        <section>
-          <h2>¡Listo! Comparte tu link</h2>
-          {calendarStatus === "connected" && <p>Calendario conectado ✓</p>}
-          {created.agendaVisibility === "public" && (
+            {error && <p className={styles.error}>{error}</p>}
             <p>
-              Página pública de reservas:{" "}
-              <a href={publicUrl}>{publicUrl}</a>
+              <button className={styles.btn} onClick={createBusiness} disabled={saving}>
+                {saving ? "Creando…" : "Crear negocio"}
+              </button>
             </p>
-          )}
-          {created.agendaVisibility === "private" && (
+          </section>
+        )}
+
+        {step === "payments" && created && (
+          <section className={styles.card}>
+            <h2 className={styles.cardTitle}>{created.name} creado ✓</h2>
+            <p>¿Dónde quieres recibir los anticipos?</p>
+            <BankAccountSection slug={created.slug} />
+            <div className={styles.btnRow}>
+              <button className={styles.btn} onClick={() => setStep("connect")}>Continuar</button>{" "}
+              <button className={`${styles.btn} ${styles.btnGhost}`} onClick={() => setStep("connect")}>
+                Saltar por ahora
+              </button>
+            </div>
             <p>
-              Tu agenda es privada: aparta citas desde{" "}
-              <a href={`/negocio/${created.slug}`}>/negocio/{created.slug}</a> y manda
-              el link de confirmación por WhatsApp.
+              Si la saltas, los anticipos se cobran con la cuenta de Apartados
+              hasta que conectes la tuya desde la página del negocio.
             </p>
-          )}
-          <p>
-            <a href={`/negocio/${created.slug}`}>Gestionar {created.name}</a> ·{" "}
-            <a href="/dashboard">Ir al dashboard</a>
-          </p>
-        </section>
-      )}
-    </main>
+          </section>
+        )}
+
+        {step === "connect" && created && (
+          <section className={styles.card}>
+            <h2 className={styles.cardTitle}>{created.name} creado ✓</h2>
+            {error && <p className={styles.error}>{error}</p>}
+            <p>
+              Conecta tu Google Calendar para que la disponibilidad se cruce con
+              tus eventos reales. Sin conectar, se muestran todos los huecos.
+            </p>
+            <div className={styles.btnRow}>
+              <a className={`${styles.btnLink} ${styles.btnLinkAccent}`} href={connectHref}>
+                Conectar Google Calendar
+              </a>
+              <button className={`${styles.btn} ${styles.btnGhost}`} onClick={() => setStep("done")}>
+                Saltar por ahora
+              </button>
+            </div>
+          </section>
+        )}
+
+        {step === "done" && created && (
+          <section className={styles.card}>
+            <h2 className={styles.cardTitle}>¡Listo! Comparte tu link</h2>
+            {calendarStatus === "connected" && (
+              <p className={`${styles.notice} ${styles.noticeOk}`}>Calendario conectado ✓</p>
+            )}
+            {created.agendaVisibility === "public" && (
+              <p>
+                Página pública de reservas:{" "}
+                <a href={publicUrl}>{publicUrl}</a>
+              </p>
+            )}
+            {created.agendaVisibility === "private" && (
+              <p>
+                Tu agenda es privada: aparta citas desde{" "}
+                <a href={`/negocio/${created.slug}`}>/negocio/{created.slug}</a> y manda
+                el link de confirmación por WhatsApp.
+              </p>
+            )}
+            <div className={styles.btnRow}>
+              <a
+                className={`${styles.btnLink} ${styles.btnLinkAccent}`}
+                href={`/negocio/${created.slug}`}
+              >
+                Gestionar {created.name}
+              </a>
+              <a className={styles.btnLink} href="/dashboard">
+                Ir al dashboard
+              </a>
+            </div>
+          </section>
+        )}
+      </div>
+    </PageShell>
   );
 }
 

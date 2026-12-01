@@ -9,6 +9,7 @@
 
 import { useEffect, useState } from "react";
 import { apiErrorMessage } from "../lib/api-error";
+import styles from "./landing/secondary.module.css";
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001";
 
@@ -112,12 +113,12 @@ export default function BankAccountSection({ slug }: { slug: string }) {
     setSaved(true);
   }
 
-  if (loading) return <p>Cargando cuenta de pagos…</p>;
+  if (loading) return <p className={styles.appSubtitle}>Cargando cuenta de pagos…</p>;
 
   if (account) {
     return (
       <div>
-        <p>
+        <p className={styles.kv}>
           Cuenta de pagos: <strong>{bankAccountStatusText(account.status)}</strong> —{" "}
           {account.alias} · {account.holderName} · •••• {account.clabeLast4}
         </p>
@@ -131,7 +132,7 @@ export default function BankAccountSection({ slug }: { slug: string }) {
           </p>
         )}
         {account.status === "ERROR" && (
-          <p style={{ color: "red" }}>
+          <p className={styles.error}>
             El registro fue rechazado
             {account.errorMessage ? `: ${account.errorMessage}` : "."} Revisa los
             datos y vuelve a conectarla abajo.
@@ -139,10 +140,12 @@ export default function BankAccountSection({ slug }: { slug: string }) {
         )}
         {account.status === "ERROR" && (
           <p>
-            <button onClick={() => setAccount(null)}>Volver a conectar</button>
+            <button className={styles.btnGhost} onClick={() => setAccount(null)}>
+              Volver a conectar
+            </button>
           </p>
         )}
-        {saved && <p>Cuenta conectada ✓</p>}
+        {saved && <p className={`${styles.notice} ${styles.noticeOk}`}>Cuenta conectada ✓</p>}
       </div>
     );
   }
@@ -155,9 +158,10 @@ export default function BankAccountSection({ slug }: { slug: string }) {
         Solo guardamos los últimos 4 dígitos de tu CLABE.
       </p>
       <p>
-        <label>
+        <label className={styles.field}>
           Alias (para identificarla):{" "}
           <input
+            className={styles.input}
             value={alias}
             onChange={(e) => setAlias(e.target.value)}
             placeholder="p. ej. BBVA negocio"
@@ -165,9 +169,10 @@ export default function BankAccountSection({ slug }: { slug: string }) {
         </label>
       </p>
       <p>
-        <label>
+        <label className={styles.field}>
           Nombre del titular:{" "}
           <input
+            className={styles.input}
             value={holderName}
             onChange={(e) => setHolderName(e.target.value)}
             placeholder="Nombre legal o razón social"
@@ -175,9 +180,10 @@ export default function BankAccountSection({ slug }: { slug: string }) {
         </label>
       </p>
       <p>
-        <label>
+        <label className={styles.field}>
           CLABE (18 dígitos):{" "}
           <input
+            className={styles.input}
             value={clabe}
             onChange={(e) => setClabe(e.target.value.replace(/\D/g, "").slice(0, 18))}
             placeholder="012345678901234567"
@@ -185,8 +191,8 @@ export default function BankAccountSection({ slug }: { slug: string }) {
           />
         </label>
       </p>
-      <p>
-        <label>
+      <div className={styles.fieldRow}>
+        <label className={styles.radioCard}>
           <input
             type="radio"
             name={`entity-${slug}`}
@@ -195,7 +201,7 @@ export default function BankAccountSection({ slug }: { slug: string }) {
           />{" "}
           Persona física
         </label>{" "}
-        <label>
+        <label className={styles.radioCard}>
           <input
             type="radio"
             name={`entity-${slug}`}
@@ -204,20 +210,21 @@ export default function BankAccountSection({ slug }: { slug: string }) {
           />{" "}
           Persona moral
         </label>
-      </p>
+      </div>
       <p>
-        <label>
+        <label className={styles.field}>
           RFC (opcional):{" "}
           <input
+            className={styles.input}
             value={taxId}
             onChange={(e) => setTaxId(e.target.value)}
             placeholder="12 o 13 caracteres"
           />
         </label>
       </p>
-      {error && <p style={{ color: "red" }}>{error}</p>}
+      {error && <p className={styles.error}>{error}</p>}
       <p>
-        <button onClick={connect} disabled={saving}>
+        <button className={styles.btn} onClick={connect} disabled={saving}>
           {saving ? "Conectando…" : "Conectar cuenta"}
         </button>
       </p>
