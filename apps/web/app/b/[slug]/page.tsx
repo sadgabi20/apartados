@@ -15,6 +15,7 @@ import QrCodeImage from "../../../components/qr-code";
 import PageShell from "../../../components/landing/PageShell";
 import styles from "../../../components/landing/secondary.module.css";
 import { apiErrorMessage } from "../../../lib/api-error";
+import { formatCitaFecha } from "../../../lib/format-fecha";
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001";
 
@@ -59,6 +60,9 @@ export default function BookingPage() {
   // espera a PEY_TIMEOUT_MS (240 s por defecto) y la cita sigue en hold
   // para reintentar si el QR falla.
   const [qrLoading, setQrLoading] = useState(false);
+  // La hora elegida todavía NO crea la cita: solo se marca como
+  // seleccionada; la reserva se crea al tocar "Confirmar cita".
+  const [selectedSlot, setSelectedSlot] = useState<string | null>(null);
 
   useEffect(() => {
     fetch(`${API}/businesses/${slug}`)
@@ -203,7 +207,11 @@ export default function BookingPage() {
               className={styles.input}
               type="date"
               value={date}
-              onChange={(e) => setDate(e.target.value)}
+              onChange={(e) => {
+                setDate(e.target.value);
+                // Los huecos cambian con la fecha: la hora elegida ya no vale.
+                setSelectedSlot(null);
+              }}
             />
           </label>
           <div className={styles.fieldRow}>
@@ -229,10 +237,25 @@ export default function BookingPage() {
           {error && <p className={styles.error}>{error}</p>}
           <div className={styles.slotGrid}>
             {slots.map((s) => (
-              <button key={s} className={styles.slotBtn} onClick={() => reserve(s)} disabled={qrLoading}>
+              <button
+                key={s}
+                className={`${styles.slotBtn}${selectedSlot === s ? ` ${styles.slotBtnSelected}` : ""}`}
+                onClick={() => setSelectedSlot(s)}
+                disabled={qrLoading}
+                aria-pressed={selectedSlot === s}
+              >
                 {s.slice(11, 16)}
               </button>
             ))}
+          </div>
+          <div className={styles.confirmRow}>
+            <button
+              className={styles.btn}
+              onClick={() => selectedSlot && reserve(selectedSlot)}
+              disabled={!selectedSlot || qrLoading}
+            >
+              {qrLoading ? "Confirmando…" : "Confirmar cita"}
+            </button>
           </div>
         </div>
         {appointment && (
@@ -242,11 +265,14 @@ export default function BookingPage() {
                 ? "✅ Cita confirmada"
                 : status === "released"
                   ? "La hora se liberó (no llegó el pago en 10 min)"
-                  : "Paga tu anticipo antes de que se libere la hora"}
+                  : "Tu hora está apartada"}
             </h2>
             <p>
-              {appointment.startAt} · anticipo ${appointment.depositAmount} MXN
+              {formatCitaFecha(appointment.startAt)} · anticipo ${appointment.depositAmount} MXN
             </p>
+            {status === "hold" && !qrPayload && (
+              <p>Tienes 10 minutos para pagar el anticipo y confirmar tu cita.</p>
+            )}
             {status === "hold" && !qrPayload && qrLoading && (
               <p>
                 Tu hora está apartada… Generando QR… Esto puede tardar unos

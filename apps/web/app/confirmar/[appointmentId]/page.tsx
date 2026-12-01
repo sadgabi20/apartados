@@ -14,6 +14,7 @@ import QrCodeImage from "../../../components/qr-code";
 import PageShell from "../../../components/landing/PageShell";
 import styles from "../../../components/landing/secondary.module.css";
 import { apiErrorMessage } from "../../../lib/api-error";
+import { formatCitaFecha } from "../../../lib/format-fecha";
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001";
 
@@ -183,7 +184,7 @@ export default function ConfirmPage() {
           <p>
             {service?.name ?? "Servicio"} · {service?.durationMin ?? ""} min
             <br />
-            {appointment.startAt}
+            {formatCitaFecha(appointment.startAt)}
             <br />
             Anticipo: ${appointment.depositAmount} MXN
           </p>
