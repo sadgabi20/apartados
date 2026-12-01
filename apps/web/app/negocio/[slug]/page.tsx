@@ -55,6 +55,11 @@ function BusinessPageContent() {
   const [phone, setPhone] = useState("");
   const [appointment, setAppointment] = useState<Appointment | null>(null);
   const [error, setError] = useState("");
+  // Error y carga solo del toggle de visibilidad: el error general vive en
+  // la sección de apartar cita, lejos del botón (en móvil, fuera de
+  // pantalla), así que un fallo del toggle no se veía.
+  const [visibilityError, setVisibilityError] = useState("");
+  const [visibilityBusy, setVisibilityBusy] = useState(false);
   const [copied, setCopied] = useState(false);
   const [calendarConnected, setCalendarConnected] = useState<boolean | null>(null);
 
@@ -104,27 +109,37 @@ function BusinessPageContent() {
   }, [date, slug, business]);
 
   async function toggleVisibility(next: "public" | "private") {
-    setError("");
-    const res = await fetch(`${API}/businesses/${slug}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      credentials: "include",
-      body: JSON.stringify({ agendaVisibility: next }),
-    });
-    const data = await res.json();
-    if (!res.ok) {
-      if (res.status === 401) {
-        router.replace(`/login?next=${encodeURIComponent(`/negocio/${slug}`)}`);
+    setVisibilityError("");
+    setVisibilityBusy(true);
+    try {
+      const res = await fetch(`${API}/businesses/${slug}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ agendaVisibility: next }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        if (res.status === 401) {
+          router.replace(`/login?next=${encodeURIComponent(`/negocio/${slug}`)}`);
+          return;
+        }
+        if (res.status === 403) {
+          setVisibilityError("Este negocio pertenece a otra cuenta. ¿Entraste con el Google correcto?");
+          return;
+        }
+        setVisibilityError(apiErrorMessage(data, "No se pudo cambiar la visibilidad."));
         return;
       }
-      if (res.status === 403) {
-        setError("Este negocio pertenece a otra cuenta. ¿Entraste con el Google correcto?");
-        return;
-      }
-      setError(apiErrorMessage(data, "No se pudo cambiar la visibilidad."));
-      return;
+      setBusiness(data.business);
+    } catch {
+      // El API en Render gratis se duerme y el primer PATCH puede colgar o
+      // fallar sin respuesta: antes la promesa quedaba sin manejar y el
+      // toggle parecía no hacer nada.
+      setVisibilityError("No se pudo contactar a la API, inténtalo de nuevo.");
+    } finally {
+      setVisibilityBusy(false);
     }
-    setBusiness(data.business);
   }
 
   async function createManual(startAt: string) {
@@ -181,15 +196,19 @@ function BusinessPageContent() {
           </p>
           <p>
             <button
+              disabled={visibilityBusy}
               onClick={() =>
                 toggleVisibility(business.agendaVisibility === "public" ? "private" : "public")
               }
             >
-              {business.agendaVisibility === "public"
-                ? "Hacer agenda privada"
-                : "Hacer agenda pública"}
+              {visibilityBusy
+                ? "Cambiando…"
+                : business.agendaVisibility === "public"
+                  ? "Hacer agenda privada"
+                  : "Hacer agenda pública"}
             </button>
           </p>
+          {visibilityError && <p style={{ color: "red" }}>{visibilityError}</p>}
           <p>
             Calendario:{" "}
             {calendarConnected ? (
