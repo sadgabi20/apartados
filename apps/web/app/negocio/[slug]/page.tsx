@@ -15,6 +15,7 @@ import OwnerNav from "../../../components/owner-nav";
 import PageShell from "../../../components/landing/PageShell";
 import styles from "../../../components/landing/secondary.module.css";
 import { apiErrorMessage } from "../../../lib/api-error";
+import { formatCitaFecha } from "../../../lib/format-fecha";
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001";
 
@@ -286,7 +287,7 @@ function BusinessPageContent() {
           <section className={styles.card}>
             <h2 className={styles.cardTitle}>Cita apartada — mándale este link al cliente</h2>
             <p>
-              {appointment.startAt} · anticipo ${appointment.depositAmount} MXN · el cliente tiene
+              {formatCitaFecha(appointment.startAt)} · anticipo ${appointment.depositAmount} MXN · el cliente tiene
               60 minutos para confirmar y pagar.
             </p>
             <p className={styles.linkBox}>{confirmUrl}</p>

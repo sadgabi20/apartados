@@ -394,6 +394,16 @@ select.input {
   align-items: center;
 }
 
+/* Fila del botón "Confirmar cita" en /b/[slug]: mismo layout que
+   .btnRow, con separación de la cuadrícula de horas. */
+.confirmRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  margin-top: 16px;
+}
+
 .btnRow .btn,
 .btnRow a {
   flex: 0 0 auto;
@@ -456,6 +466,18 @@ select.input {
 .slotBtn:disabled {
   opacity: 0.6;
   cursor: default;
+}
+
+.slotBtnSelected {
+  border-color: var(--apt-accent);
+  background: var(--apt-surface);
+  color: var(--apt-accent);
+  font-weight: 700;
+}
+
+.slotBtnSelected:hover:not(:disabled) {
+  border-color: var(--apt-accent);
+  color: var(--apt-accent);
 }
 
 .emptySlots {
