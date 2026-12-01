@@ -7,6 +7,8 @@
 import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import OwnerNav from "../../components/owner-nav";
+import PageShell from "../../components/landing/PageShell";
+import styles from "../../components/landing/secondary.module.css";
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001";
 
@@ -50,14 +52,23 @@ function DashboardContent() {
   }, [router]);
 
   if (loading) {
-    return <main><OwnerNav /><p>Cargando…</p></main>;
+    return (
+      <PageShell showNav={false}>
+        <OwnerNav />
+        <div className={styles.app}>
+          <p className={styles.appSubtitle}>Cargando…</p>
+        </div>
+      </PageShell>
+    );
   }
   if (!me) {
     return (
-      <main>
+      <PageShell showNav={false}>
         <OwnerNav />
-        <p>No se pudo contactar a la API (¿corre en :3001?).</p>
-      </main>
+        <div className={styles.app}>
+          <p className={styles.error}>No se pudo contactar a la API (¿corre en :3001?).</p>
+        </div>
+      </PageShell>
     );
   }
 
@@ -65,68 +76,82 @@ function DashboardContent() {
     me.businesses.find((b) => b.slug === slugParam) ?? me.businesses[0] ?? null;
 
   return (
-    <main>
+    <PageShell showNav={false}>
       <OwnerNav currentSlug={active?.slug} />
-      <h1>Hola, {me.user.name ?? me.user.email}</h1>
-      {!active && (
-        <section>
-          <p>Aún no tienes negocios.</p>
-          <p>
-            <a href="/onboarding">Crear mi primer negocio</a>
-          </p>
-        </section>
-      )}
-      {active && (
-        <section>
-          <h2>{active.name}</h2>
-          <p>
-            Agenda:{" "}
-            <strong>{active.agendaVisibility === "public" ? "Pública" : "Privada"}</strong>{" "}
-            {active.agendaVisibility === "public"
-              ? "(cualquiera reserva en /b/" + active.slug + ")"
-              : "(solo tú apartas y mandas el link)"}
-          </p>
-          <p>
-            Calendario:{" "}
-            {active.calendarConnected ? (
-              <strong>Conectado ✓</strong>
-            ) : (
-              <>
-                No conectado —{" "}
-                <a href={`${API}/google/auth?slug=${active.slug}`}>Conectar Google Calendar</a>
-              </>
-            )}
-          </p>
-          <p>
-            Cuenta de pagos:{" "}
-            {active.paymentAccountStatus === "active" ? (
-              <strong>Conectada ✓</strong>
-            ) : active.paymentAccountStatus === "pending" ? (
-              <>En validación con Banxico</>
-            ) : active.paymentAccountStatus === "error" ? (
-              <>
-                No se pudo validar —{" "}
-                <a href={`/negocio/${active.slug}`}>revisar en el negocio</a>
-              </>
-            ) : (
-              <>
-                Sin conectar: los anticipos se cobran con la cuenta de
-                Apartados —{" "}
-                <a href={`/negocio/${active.slug}`}>conectar mi CLABE</a>
-              </>
-            )}
-          </p>
-          <p>
-            <a href={`/negocio/${active.slug}`}>Gestionar este negocio</a>{" "}
-            {active.agendaVisibility === "public" && (
-              <>
-                · <a href={`/b/${active.slug}`}>Ver página pública</a>
-              </>
-            )}
-          </p>
-        </section>
-      )}
-    </main>
+      <div className={styles.app}>
+        <h1 className={styles.appTitle}>Hola, {me.user.name ?? me.user.email}</h1>
+        {!active && (
+          <section className={styles.card}>
+            <h2 className={styles.cardTitle}>Aún no tienes negocios.</h2>
+            <p>Crea tu primer negocio y comparte tu link de reservas.</p>
+            <div className={styles.btnRow}>
+              <a className={`${styles.btnLink} ${styles.btnLinkAccent}`} href="/onboarding">
+                Crear mi primer negocio
+              </a>
+            </div>
+          </section>
+        )}
+        {active && (
+          <section className={styles.card}>
+            <h2 className={styles.cardTitle}>{active.name}</h2>
+            <p className={styles.kv}>
+              Agenda:{" "}
+              <span
+                className={`${styles.chip} ${active.agendaVisibility === "public" ? styles.chipOk : ""}`}
+              >
+                {active.agendaVisibility === "public" ? "Pública" : "Privada"}
+              </span>{" "}
+              {active.agendaVisibility === "public"
+                ? "(cualquiera reserva en /b/" + active.slug + ")"
+                : "(solo tú apartas y mandas el link)"}
+            </p>
+            <p className={styles.kv}>
+              Calendario:{" "}
+              {active.calendarConnected ? (
+                <span className={`${styles.chip} ${styles.chipOk}`}>Conectado ✓</span>
+              ) : (
+                <>
+                  <span className={`${styles.chip} ${styles.chipWarn}`}>No conectado</span> —{" "}
+                  <a href={`${API}/google/auth?slug=${active.slug}`}>Conectar Google Calendar</a>
+                </>
+              )}
+            </p>
+            <p className={styles.kv}>
+              Cuenta de pagos:{" "}
+              {active.paymentAccountStatus === "active" ? (
+                <span className={`${styles.chip} ${styles.chipOk}`}>Conectada ✓</span>
+              ) : active.paymentAccountStatus === "pending" ? (
+                <span className={styles.chip}>En validación con Banxico</span>
+              ) : active.paymentAccountStatus === "error" ? (
+                <>
+                  <span className={`${styles.chip} ${styles.chipWarn}`}>No se pudo validar</span> —{" "}
+                  <a href={`/negocio/${active.slug}`}>revisar en el negocio</a>
+                </>
+              ) : (
+                <>
+                  <span className={styles.chip}>Sin conectar</span>: los anticipos se cobran con la cuenta de
+                  Apartados —{" "}
+                  <a href={`/negocio/${active.slug}`}>conectar mi CLABE</a>
+                </>
+              )}
+            </p>
+            <div className={styles.btnRow}>
+              <a
+                className={`${styles.btnLink} ${styles.btnLinkAccent}`}
+                href={`/negocio/${active.slug}`}
+              >
+                Gestionar este negocio
+              </a>
+              {active.agendaVisibility === "public" && (
+                <a className={styles.btnLink} href={`/b/${active.slug}`}>
+                  Ver página pública
+                </a>
+              )}
+            </div>
+          </section>
+        )}
+      </div>
+    </PageShell>
   );
 }
 

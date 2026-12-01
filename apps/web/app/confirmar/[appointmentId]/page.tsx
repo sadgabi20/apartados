@@ -11,6 +11,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import QrCodeImage from "../../../components/qr-code";
+import PageShell from "../../../components/landing/PageShell";
+import styles from "../../../components/landing/secondary.module.css";
 import { apiErrorMessage } from "../../../lib/api-error";
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001";
@@ -128,68 +130,88 @@ export default function ConfirmPage() {
 
   if (notFound) {
     return (
-      <main>
-        <h1>Link no válido</h1>
-        <p>Esta cita no existe. Pídele otro link al negocio.</p>
-        {error && <p style={{ color: "red" }}>{error}</p>}
-      </main>
+      <PageShell>
+        <div className={`${styles.app} ${styles.appNarrow}`}>
+          <div className={styles.card}>
+            <h1 className={styles.cardTitle}>Link no válido</h1>
+            <p>Esta cita no existe. Pídele otro link al negocio.</p>
+            {error && <p className={styles.error}>{error}</p>}
+          </div>
+        </div>
+      </PageShell>
     );
   }
-  if (!appointment) return <main><p>Cargando tu cita…</p></main>;
+  if (!appointment) {
+    return (
+      <PageShell>
+        <div className={`${styles.app} ${styles.appNarrow}`}>
+          <p className={styles.appSubtitle}>Cargando tu cita…</p>
+        </div>
+      </PageShell>
+    );
+  }
 
   const expired =
     appointment.status === "released" ||
     (appointment.status === "hold" && new Date(appointment.expiresAt) <= new Date());
 
   return (
-    <main>
-      <h1>{business?.name ?? "Tu cita"}</h1>
-      {appointment.status === "confirmed" ? (
-        <>
-          <h2>✅ Cita confirmada</h2>
-          <p>¡Listo! Tu cita está confirmada. Nos vemos ahí.</p>
-        </>
-      ) : expired ? (
-        <>
-          <h2>Este link expiró</h2>
-          <p>El tiempo para confirmar y pagar se acabó y la hora se liberó. Pídele otro link al negocio.</p>
-        </>
-      ) : (
-        <>
-          <h2>Confirma tu cita</h2>
-          <p>
-            Hola {appointment.customerName}, tienes apartada esta cita:
-          </p>
-        </>
-      )}
-      <p>
-        {service?.name ?? "Servicio"} · {service?.durationMin ?? ""} min
-        <br />
-        {appointment.startAt}
-        <br />
-        Anticipo: ${appointment.depositAmount} MXN
-      </p>
-      {appointment.status === "hold" && !expired && !qrPayload && (
-        <>
-          <button onClick={pay} disabled={loading}>
-            {loading ? "Generando QR…" : "Confirmar y pagar"}
-          </button>
-          {loading && (
-            <p>
-              Tu hora sigue apartada mientras se genera el QR. Puede tardar
-              unos minutos, no cierres la página.
-            </p>
+    <PageShell>
+      <div className={`${styles.app} ${styles.appNarrow}`}>
+        <div className={styles.appTitleRow}>
+          <h1 className={styles.appTitle}>{business?.name ?? "Tu cita"}</h1>
+        </div>
+        <div className={styles.card}>
+          {appointment.status === "confirmed" ? (
+            <>
+              <h2 className={styles.cardTitle}>✅ Cita confirmada</h2>
+              <p>¡Listo! Tu cita está confirmada. Nos vemos ahí.</p>
+            </>
+          ) : expired ? (
+            <>
+              <h2 className={styles.cardTitle}>Este link expiró</h2>
+              <p>El tiempo para confirmar y pagar se acabó y la hora se liberó. Pídele otro link al negocio.</p>
+            </>
+          ) : (
+            <>
+              <h2 className={styles.cardTitle}>Confirma tu cita</h2>
+              <p>
+                Hola {appointment.customerName}, tienes apartada esta cita:
+              </p>
+            </>
           )}
-        </>
-      )}
-      {error && <p style={{ color: "red" }}>{error}</p>}
-      {appointment.status === "hold" && !expired && qrPayload && (
-        <section>
-          <h2>Paga tu anticipo</h2>
-          <QrCodeImage payload={qrPayload} />
-          <p>Escanea el QR con tu app bancaria (CoDi). Tienes 10 minutos para pagar este QR.</p>
-        </section>
-      )}
-    </main>
+          <p>
+            {service?.name ?? "Servicio"} · {service?.durationMin ?? ""} min
+            <br />
+            {appointment.startAt}
+            <br />
+            Anticipo: ${appointment.depositAmount} MXN
+          </p>
+          {appointment.status === "hold" && !expired && !qrPayload && (
+            <>
+              <div className={styles.btnRow}>
+                <button className={styles.btn} onClick={pay} disabled={loading}>
+                  {loading ? "Generando QR…" : "Confirmar y pagar"}
+                </button>
+              </div>
+              {loading && (
+                <p>
+                  Tu hora sigue apartada mientras se genera el QR. Puede tardar
+                  unos minutos, no cierres la página.
+                </p>
+              )}
+            </>
+          )}
+          {error && <p className={styles.error}>{error}</p>}
+          {appointment.status === "hold" && !expired && qrPayload && (
+            <div className={styles.qrCard}>
+              <h2 className={styles.cardTitle}>Paga tu anticipo</h2>
+              <QrCodeImage payload={qrPayload} />
+              <p>Escanea el QR con tu app bancaria (CoDi). Tienes 10 minutos para pagar este QR.</p>
+            </div>
+          )}
+        </div>
+      </div>
+    </PageShell>
   );
 }

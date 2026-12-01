@@ -7,6 +7,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import styles from "./owner-nav.module.css";
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001";
 
@@ -47,44 +48,40 @@ export default function OwnerNav({ currentSlug }: { currentSlug?: string }) {
   const selected = currentSlug ?? me?.businesses[0]?.slug ?? "";
 
   return (
-    <header
-      style={{
-        display: "flex",
-        gap: 12,
-        alignItems: "center",
-        flexWrap: "wrap",
-        marginBottom: 16,
-      }}
-    >
-      <a href="/dashboard" style={{ fontWeight: 700 }}>
-        Apartados
-      </a>
-      {me && me.businesses.length > 0 && (
-        <label>
-          Negocio:{" "}
-          <select value={selected} onChange={(e) => router.push(`/negocio/${e.target.value}`)}>
-            {me.businesses.map((b) => (
-              <option key={b.id} value={b.slug}>
-                {b.name}
-              </option>
-            ))}
-          </select>
-        </label>
-      )}
-      <span style={{ flex: 1 }} />
-      <div>
-        <button onClick={() => setSettingsOpen((v) => !v)}>Ajustes</button>
-        {settingsOpen && (
-          <div style={{ border: "1px solid #ccc", padding: 8, marginTop: 4 }}>
-            {me && <p>{me.user.name ?? me.user.email}</p>}
-            <p>
-              <a href="/onboarding">Crear otro negocio</a>
-            </p>
-            <p>
-              <button onClick={logout}>Cerrar sesión</button>
-            </p>
-          </div>
+    <header className={styles.header}>
+      <div className={styles.headerInner}>
+        <a href="/dashboard" className={styles.brand}>
+          Apartados
+        </a>
+        {me && me.businesses.length > 0 && (
+          <label className={styles.switcher}>
+            Negocio:{" "}
+            <select value={selected} onChange={(e) => router.push(`/negocio/${e.target.value}`)}>
+              {me.businesses.map((b) => (
+                <option key={b.id} value={b.slug}>
+                  {b.name}
+                </option>
+              ))}
+            </select>
+          </label>
         )}
+        <span className={styles.spacer} />
+        <div className={styles.settings}>
+          <button className={styles.settingsBtn} onClick={() => setSettingsOpen((v) => !v)}>
+            Ajustes
+          </button>
+          {settingsOpen && (
+            <div className={styles.menu}>
+              {me && <p>{me.user.name ?? me.user.email}</p>}
+              <p>
+                <a href="/onboarding">Crear otro negocio</a>
+              </p>
+              <p>
+                <button onClick={logout}>Cerrar sesión</button>
+              </p>
+            </div>
+          )}
+        </div>
       </div>
     </header>
   );

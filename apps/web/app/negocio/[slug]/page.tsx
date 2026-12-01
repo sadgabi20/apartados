@@ -12,6 +12,8 @@ import { Suspense, useEffect, useState } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import BankAccountSection from "../../../components/bank-account-section";
 import OwnerNav from "../../../components/owner-nav";
+import PageShell from "../../../components/landing/PageShell";
+import styles from "../../../components/landing/secondary.module.css";
 import { apiErrorMessage } from "../../../lib/api-error";
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001";
@@ -179,108 +181,133 @@ function BusinessPageContent() {
   const waUrl = `https://wa.me/${phone.replace(/\D/g, "")}?text=${encodeURIComponent(waText)}`;
 
   return (
-    <main>
+    <PageShell showNav={false}>
       <OwnerNav currentSlug={slug} />
-      <h1>Negocio — {business?.name ?? slug}</h1>
-      {calendarStatus === "connected" && <p>Calendario conectado ✓</p>}
-      {calendarStatus === "error" && (
-        <p style={{ color: "red" }}>No se pudo conectar el calendario, inténtalo de nuevo.</p>
-      )}
-      {business && (
-        <section>
-          <p>
-            Agenda: <strong>{business.agendaVisibility === "public" ? "Pública" : "Privada"}</strong>{" "}
-            {business.agendaVisibility === "public"
-              ? "(cualquiera ve disponibilidad y reserva en /b/" + slug + ")"
-              : "(nadie ve disponibilidad; tú apartas y mandas el link)"}
-          </p>
-          <p>
-            <button
-              disabled={visibilityBusy}
-              onClick={() =>
-                toggleVisibility(business.agendaVisibility === "public" ? "private" : "public")
-              }
-            >
-              {visibilityBusy
-                ? "Cambiando…"
-                : business.agendaVisibility === "public"
-                  ? "Hacer agenda privada"
-                  : "Hacer agenda pública"}
-            </button>
-          </p>
-          {visibilityError && <p style={{ color: "red" }}>{visibilityError}</p>}
-          <p>
-            Calendario:{" "}
-            {calendarConnected ? (
-              <strong>Conectado ✓</strong>
-            ) : (
-              <a href={`${API}/google/auth?slug=${slug}`}>Conectar Google Calendar</a>
-            )}
-          </p>
-        </section>
-      )}
-      {business && (
-        <section>
-          <h2>Cuenta de pagos</h2>
-          <BankAccountSection slug={slug} />
-        </section>
-      )}
-      <section>
-        <h2>Apartar cita para un cliente</h2>
-        {service && (
-          <p>
-            {service.name} · {service.durationMin} min · anticipo ${service.depositAmount} MXN
-          </p>
+      <div className={styles.app}>
+        <h1 className={styles.appTitle}>Negocio — {business?.name ?? slug}</h1>
+        {calendarStatus === "connected" && (
+          <p className={`${styles.notice} ${styles.noticeOk}`}>Calendario conectado ✓</p>
         )}
-        <label>
-          Fecha:{" "}
-          <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
-        </label>
-        <p>
-          <input
-            placeholder="Nombre del cliente"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-          />
-          <input
-            placeholder="Teléfono del cliente"
-            value={phone}
-            onChange={(e) => setPhone(e.target.value)}
-          />
-        </p>
-        {error && <p style={{ color: "red" }}>{error}</p>}
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-          {slots.map((s) => (
-            <button key={s} onClick={() => createManual(s)}>
-              {s.slice(11, 16)}
-            </button>
-          ))}
-        </div>
-      </section>
-      {appointment && (
-        <section>
-          <h2>Cita apartada — mándale este link al cliente</h2>
-          <p>
-            {appointment.startAt} · anticipo ${appointment.depositAmount} MXN · el cliente tiene
-            60 minutos para confirmar y pagar.
-          </p>
-          <p style={{ wordBreak: "break-all" }}>{confirmUrl}</p>
-          <p>
-            <button
-              onClick={() => {
-                void navigator.clipboard.writeText(confirmUrl).then(() => setCopied(true));
-              }}
-            >
-              Copiar link
-            </button>{" "}
-            <a href={waUrl} target="_blank" rel="noreferrer">
-              Mandar por WhatsApp
-            </a>
-          </p>
-          {copied && <p>Link copiado.</p>}
+        {calendarStatus === "error" && (
+          <p className={styles.error}>No se pudo conectar el calendario, inténtalo de nuevo.</p>
+        )}
+        {business && (
+          <section className={styles.card}>
+            <h2 className={styles.cardTitle}>Agenda</h2>
+            <p className={styles.kv}>
+              Agenda:{" "}
+              <span
+                className={`${styles.chip} ${business.agendaVisibility === "public" ? styles.chipOk : ""}`}
+              >
+                {business.agendaVisibility === "public" ? "Pública" : "Privada"}
+              </span>{" "}
+              {business.agendaVisibility === "public"
+                ? "(cualquiera ve disponibilidad y reserva en /b/" + slug + ")"
+                : "(nadie ve disponibilidad; tú apartas y mandas el link)"}
+            </p>
+            <p className={styles.btnRow}>
+              <button
+                className={styles.btn}
+                disabled={visibilityBusy}
+                onClick={() =>
+                  toggleVisibility(business.agendaVisibility === "public" ? "private" : "public")
+                }
+              >
+                {visibilityBusy
+                  ? "Cambiando…"
+                  : business.agendaVisibility === "public"
+                    ? "Hacer agenda privada"
+                    : "Hacer agenda pública"}
+              </button>
+            </p>
+            {visibilityError && <p className={styles.error}>{visibilityError}</p>}
+            <p className={styles.kv}>
+              Calendario:{" "}
+              {calendarConnected ? (
+                <span className={`${styles.chip} ${styles.chipOk}`}>Conectado ✓</span>
+              ) : (
+                <a href={`${API}/google/auth?slug=${slug}`}>Conectar Google Calendar</a>
+              )}
+            </p>
+          </section>
+        )}
+        {business && (
+          <section className={styles.card}>
+            <h2 className={styles.cardTitle}>Cuenta de pagos</h2>
+            <BankAccountSection slug={slug} />
+          </section>
+        )}
+        <section className={styles.card}>
+          <h2 className={styles.cardTitle}>Apartar cita para un cliente</h2>
+          {service && (
+            <p>
+              {service.name} · {service.durationMin} min · anticipo ${service.depositAmount} MXN
+            </p>
+          )}
+          <label className={styles.field}>
+            Fecha
+            <input
+              className={styles.input}
+              type="date"
+              value={date}
+              onChange={(e) => setDate(e.target.value)}
+            />
+          </label>
+          <div className={styles.fieldRow}>
+            <label className={styles.field}>
+              Nombre del cliente
+              <input
+                className={styles.input}
+                placeholder="Nombre del cliente"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+              />
+            </label>
+            <label className={styles.field}>
+              Teléfono del cliente
+              <input
+                className={styles.input}
+                placeholder="Teléfono del cliente"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+              />
+            </label>
+          </div>
+          {error && <p className={styles.error}>{error}</p>}
+          <div className={styles.slotGrid}>
+            {slots.map((s) => (
+              <button key={s} className={styles.slotBtn} onClick={() => createManual(s)}>
+                {s.slice(11, 16)}
+              </button>
+            ))}
+          </div>
         </section>
-      )}
-    </main>
+        {appointment && (
+          <section className={styles.card}>
+            <h2 className={styles.cardTitle}>Cita apartada — mándale este link al cliente</h2>
+            <p>
+              {appointment.startAt} · anticipo ${appointment.depositAmount} MXN · el cliente tiene
+              60 minutos para confirmar y pagar.
+            </p>
+            <p className={styles.linkBox}>{confirmUrl}</p>
+            <div className={styles.btnRow}>
+              <button
+                className={styles.btn}
+                onClick={() => {
+                  void navigator.clipboard.writeText(confirmUrl).then(() => setCopied(true));
+                }}
+              >
+                Copiar link
+              </button>{" "}
+              <a className={styles.btnLink} href={waUrl} target="_blank" rel="noreferrer">
+                Mandar por WhatsApp
+              </a>
+            </div>
+            {copied && <p className={`${styles.notice} ${styles.noticeOk}`}>Link copiado.</p>}
+          </section>
+        )}
+      </div>
+    </PageShell>
   );
 }
 
