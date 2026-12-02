@@ -13,6 +13,8 @@ export type {
   Appointment as PrismaAppointment,
   Business as PrismaBusiness,
   GoogleAccount as PrismaGoogleAccount,
+  LoyaltyCampaign as PrismaLoyaltyCampaign,
+  LoyaltyRedemption as PrismaLoyaltyRedemption,
   PeyBankAccount as PrismaPeyBankAccount,
   Service as PrismaService,
   Session as PrismaSession,

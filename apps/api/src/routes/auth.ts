@@ -5,9 +5,10 @@
 // Sesión opaca en DB + cookie httpOnly, sin JWT (ver services/session.ts).
 import { OAuth2Client } from "google-auth-library";
 import { googleOAuthBaseUrl, timedFetch } from "@apartados/google-calendar";
+import { updateProfileSchema } from "@apartados/shared";
 import type { FastifyInstance } from "fastify";
 import type { AppointmentStore } from "../store";
-import { requireAuth } from "../middleware/auth";
+import { isOriginAllowed, requireAuth } from "../middleware/auth";
 import {
   clearSessionCookieHeader,
   createSession,
@@ -50,7 +51,8 @@ function authConfig() {
 }
 
 export function authRoutes(app: FastifyInstance, store: AppointmentStore) {
-  // GET /auth/google?returnTo=/negocio/barberia-demo — redirige a Google.
+  // GET /auth/google?returnTo=/negocio/barberia-demo&mode=client — redirige a Google.
+  // mode=client: el que entra es un cliente (lealtad v1); sin mode es dueño.
   app.get("/auth/google", async (req, reply) => {
     const config = authConfig();
     if (!config.clientId || !config.clientSecret) {
@@ -59,12 +61,12 @@ export function authRoutes(app: FastifyInstance, store: AppointmentStore) {
     if (loginRateLimited(req.ip)) {
       return reply.status(429).send({ error: "Demasiados intentos, prueba en unos minutos" });
     }
-    const { returnTo } = req.query as { returnTo?: string };
+    const { returnTo, mode } = req.query as { returnTo?: string; mode?: string };
     // "" = sin preferencia: el callback elige el destino (primer negocio o /).
     const safeReturnTo = isSafeReturnTo(returnTo) ? returnTo : "";
     let state: string;
     try {
-      state = createOAuthState(safeReturnTo).state;
+      state = createOAuthState(safeReturnTo, mode === "client" ? "client" : "owner").state;
     } catch {
       return reply.status(500).send({ error: "OAUTH_STATE_SECRET no configurado" });
     }
@@ -170,9 +172,13 @@ export function authRoutes(app: FastifyInstance, store: AppointmentStore) {
     const maxAgeSeconds = Math.floor(SESSION_TTL_MS / 1000);
     // Sin destino pedido: al dashboard si ya tiene negocios, o al
     // onboarding si es nuevo (Fase 2: ahí crea su primer negocio).
+    // Lealtad v1: un cliente sin returnTo va a su tarjeta (/cliente),
+    // no al onboarding — ahí caería por error sin el mode.
     let target = "/onboarding";
     if (isSafeReturnTo(payload.returnTo) && payload.returnTo !== "") {
       target = payload.returnTo;
+    } else if (payload.mode === "client") {
+      target = "/cliente";
     } else {
       const mine = await store.listBusinessesByOwner(user.id);
       target = mine.length > 0 ? "/dashboard" : "/onboarding";
@@ -217,9 +223,37 @@ export function authRoutes(app: FastifyInstance, store: AppointmentStore) {
         email: user.email,
         name: user.name,
         avatarUrl: user.avatarUrl,
+        // Teléfono del cliente (lealtad v1): la web lo usa para prellenar
+        // la reserva y para saber si falta completar el perfil.
+        phone: user.phone,
         googleSub: user.googleSub,
       },
       businesses,
+    };
+  });
+
+  // PATCH /auth/me — completar el perfil (lealtad v1): nombre y teléfono
+  // del cliente tras el primer login. Sin foto ni más datos.
+  app.patch("/auth/me", { preHandler: requireAuth(store) }, async (req, reply) => {
+    const parsed = updateProfileSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return reply.status(400).send({ error: parsed.error.flatten() });
+    }
+    // Segunda barrera anti-CSRF además de SameSite (como las demás
+    // mutaciones autenticadas).
+    if (!isOriginAllowed(req)) {
+      return reply.status(403).send({ error: "Origen no permitido" });
+    }
+    const updated = await store.updateUser(req.user!.id, parsed.data);
+    if (!updated) return reply.status(404).send({ error: "Usuario no encontrado" });
+    return {
+      user: {
+        id: updated.id,
+        email: updated.email,
+        name: updated.name,
+        avatarUrl: updated.avatarUrl,
+        phone: updated.phone,
+      },
     };
   });
 

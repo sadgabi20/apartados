@@ -10,6 +10,10 @@ export const OAUTH_STATE_TTL_MS = 10 * 60 * 1000; // 10 min
 export interface OAuthStatePayload {
   nonce: string;
   returnTo: string;
+  // Lealtad v1: quién entra ("owner" = dueño, "client" = cliente). El
+  // callback lo usa solo cuando no hay returnTo: sin modo, un cliente
+  // caería en /onboarding por error. Por defecto "owner" (flujo actual).
+  mode: "client" | "owner";
   exp: number; // epoch ms
 }
 
@@ -71,10 +75,14 @@ function parseVerifiedPayload<T>(state: string | undefined): T | null {
   }
 }
 
-export function createOAuthState(returnTo: string): { state: string; payload: OAuthStatePayload } {
+export function createOAuthState(
+  returnTo: string,
+  mode: "client" | "owner" = "owner",
+): { state: string; payload: OAuthStatePayload } {
   const payload: OAuthStatePayload = {
     nonce: randomBytes(16).toString("hex"),
     returnTo,
+    mode,
     exp: Date.now() + OAUTH_STATE_TTL_MS,
   };
   return { state: signPayload(payload), payload };
@@ -85,8 +93,12 @@ export function verifyOAuthState(state: string | undefined): OAuthStatePayload |
   if (!payload || typeof payload.nonce !== "string" || typeof payload.returnTo !== "string") {
     return null;
   }
+  // Estados viejos (sin mode, de antes de lealtad v1) valen como "owner".
+  if (payload.mode !== undefined && payload.mode !== "client" && payload.mode !== "owner") {
+    return null;
+  }
   if (typeof payload.exp !== "number" || payload.exp <= Date.now()) return null;
-  return payload;
+  return { ...payload, mode: payload.mode ?? "owner" };
 }
 
 export function createCalendarOAuthState(input: {

@@ -14,9 +14,15 @@
 // El hold puede vencer mientras se genera el QR (10 min autoservicio):
 // si al terminar la cita ya no está en hold, se devuelve 409
 // "hold_expired" y NO se muestra un QR de una hora ya liberada.
+//
+// Lealtad v1: si la cita es de un cliente con recompensa aplicable, el
+// QR sale por el monto con descuento (la respuesta trae `reward`) y el
+// descuento queda guardado en la cita para que el webhook registre la
+// redemption al confirmar.
 import type { FastifyInstance } from "fastify";
 import { createPeyQr, extractQrPayload, PeyTimeoutError } from "@apartados/pey";
 import { createChargeSchema } from "@apartados/shared";
+import { getApplicableReward } from "../services/loyalty";
 import type { AppointmentStore } from "../store";
 
 export function paymentRoutes(app: FastifyInstance, store: AppointmentStore) {
@@ -30,7 +36,31 @@ export function paymentRoutes(app: FastifyInstance, store: AppointmentStore) {
     if (appointment.status !== "hold") {
       return reply.status(409).send({ error: `La cita está ${appointment.status}, no en espera` });
     }
-    const amount = body.amount ?? appointment.depositAmount;
+    // Recompensa de lealtad: solo si el monto no viene explícito y la
+    // cita es de un cliente con recompensa aplicable. El monto explícito
+    // (prueba técnica $0.01) manda sobre el descuento.
+    let reward: {
+      percent: number;
+      discountAmount: number;
+      effectiveAmount: number;
+    } | null = null;
+    let amount = body.amount ?? appointment.depositAmount;
+    if (body.amount === undefined && appointment.customerUserId) {
+      const applicable = await getApplicableReward(
+        store,
+        appointment.businessId,
+        appointment.customerUserId,
+        appointment.depositAmount,
+      );
+      if (applicable) {
+        amount = applicable.effectiveAmount;
+        reward = {
+          percent: applicable.rewardPercent,
+          discountAmount: applicable.discountAmount,
+          effectiveAmount: applicable.effectiveAmount,
+        };
+      }
+    }
     const parsed = createChargeSchema.safeParse({
       amount,
       concept: `Anticipo cita ${appointment.startAt}`,
@@ -91,12 +121,15 @@ export function paymentRoutes(app: FastifyInstance, store: AppointmentStore) {
     }
     const updated = await store.updateAppointment(appointment.id, {
       depositAmount: amount,
+      ...(reward ? { discountAmount: reward.discountAmount } : {}),
       peyQrId: typeof qr.codiQrId === "string" ? qr.codiQrId : null,
     });
     return reply.status(201).send({
       appointment: updated,
       qr,
       qrPayload: extractQrPayload(qr),
+      // Recompensa aplicada (lealtad v1): la web la muestra junto al QR.
+      reward,
       // "active" = el anticipo cae en la cuenta del negocio; "pending" =
       // cae en la cuenta de Apartados hasta que el negocio conecte su CLABE.
       bankAccountStatus: bankAccountActive ? "active" : "pending",

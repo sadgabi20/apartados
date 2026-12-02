@@ -20,15 +20,38 @@ export default function LoginForm() {
     : `${API}/auth/google`;
 
   // Sesión ya iniciada: directo al destino pedido (?next válido) o al
-  // dashboard si no hay destino (next ausente, vacío o inválido), sin
-  // dejar /login en el historial. Sin sesión se muestra el login normal.
-  // Mismo chequeo que el dashboard: GET /auth/me con la cookie de sesión.
+  // dashboard del dueño, a la tarjeta del cliente o al onboarding,
+  // según lo que sea el usuario, sin dejar /login en el historial.
+  // Sin sesión se muestra el login normal.
   useEffect(() => {
     let cancelado = false;
+    if (returnTo !== "") {
+      fetch(`${API}/auth/me`, { credentials: "include" })
+        .then((r) => {
+          if (!cancelado && r.ok) router.replace(returnTo);
+        })
+        .catch(() => {});
+      return () => {
+        cancelado = true;
+      };
+    }
     fetch(`${API}/auth/me`, { credentials: "include" })
-      .then((r) => {
-        if (!cancelado && r.ok)
-          router.replace(returnTo === "" ? "/dashboard" : returnTo);
+      .then((r) => (r.ok ? r.json() : null))
+      .then(async (d) => {
+        if (cancelado || !d) return;
+        // Dueño (tiene negocios) → su dashboard. Cliente (tiene
+        // historial, sin negocios) → su tarjeta. Nadie nuevo → onboarding.
+        if (d.businesses?.length > 0) {
+          router.replace("/dashboard");
+          return;
+        }
+        const cRes = await fetch(`${API}/cliente/citas`, { credentials: "include" }).catch(
+          () => null,
+        );
+        const cData = cRes?.ok ? await cRes.json().catch(() => null) : null;
+        if (!cancelado) {
+          router.replace(cData?.negocios?.length > 0 ? "/cliente" : "/onboarding");
+        }
       })
       .catch(() => {});
     return () => {
@@ -42,8 +65,7 @@ export default function LoginForm() {
         <Logo />
         <h1 className={styles.loginTitle}>Iniciar Sesión</h1>
         <p className={styles.loginSubtitle}>
-          Solo para dueños de negocio. Los clientes entran con su link de
-          confirmación.
+          Dueños y clientes entran con su cuenta de Google.
         </p>
         {error === "google" && (
           <p className={styles.loginError}>
