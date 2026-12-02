@@ -62,6 +62,10 @@ export async function createHold(input: {
   startAt: string; // ISO
   customerName: string;
   customerPhone: string;
+  // Cliente que crea la cita (autoservicio con sesión): null = sin
+  // cuenta. El flujo manual del negocio nunca lo pasa: esa cita se
+  // reclama después en /confirmar.
+  customerUserId?: string | null;
   holdMinutes?: number;
 }): Promise<AppointmentRecord> {
   const start = new Date(input.startAt);
@@ -121,6 +125,7 @@ export async function createHold(input: {
     transactionId: null,
     customerName: input.customerName,
     customerPhone: input.customerPhone,
+    customerUserId: input.customerUserId ?? null,
     expiresAt,
   });
 }

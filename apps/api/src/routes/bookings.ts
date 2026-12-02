@@ -12,8 +12,14 @@ import { createAppointmentSchema } from "@apartados/shared";
 import { GoogleAuthExpiredError } from "@apartados/google-calendar";
 import { createHold } from "../services/hold";
 import { googleCtxForBusiness } from "../services/google-auth";
-import { isOriginAllowed, resolveOptionalAuth } from "../middleware/auth";
+import { isOriginAllowed, requireAuth, resolveOptionalAuth } from "../middleware/auth";
 import type { AppointmentStore } from "../store";
+
+// Normaliza un teléfono para compararlo: solo dígitos, últimos 10
+// (así +52, 52 o lada no rompen la comparación).
+function phoneKey(phone: string): string {
+  return phone.replace(/\D/g, "").slice(-10);
+}
 
 export function bookingRoutes(app: FastifyInstance, store: AppointmentStore) {
   app.post("/bookings", { preHandler: resolveOptionalAuth(store) }, async (req, reply) => {
@@ -104,4 +110,56 @@ export function bookingRoutes(app: FastifyInstance, store: AppointmentStore) {
         : null,
     };
   });
+
+  // POST /appointments/:id/claim — el cliente guarda la cita en su
+  // cuenta (lealtad: historial y progreso). La cita manual del negocio
+  // (source=business, flujo por WhatsApp) nace sin cuenta; aquí se
+  // reclama. Opcional, nunca obligatorio para pagar.
+  // Reglas: sesión obligatoria; solo en hold; si ya tiene dueño distinto
+  // → 409; si el teléfono de la cita no coincide con el que confirma el
+  // cliente → 409 ("esta cita es de otro número"); reclamar la propia
+  // cita dos veces es idempotente. El dueño del negocio no puede
+  // reclamar como cliente las citas de su propio negocio.
+  app.post(
+    "/appointments/:id/claim",
+    { preHandler: requireAuth(store) },
+    async (req, reply) => {
+      const appointment = await store.getAppointment((req.params as { id: string }).id);
+      if (!appointment) return reply.status(404).send({ error: "Cita no encontrada" });
+      if (appointment.status !== "hold") {
+        return reply.status(409).send({
+          error: `La cita ya está ${appointment.status}, ya no se puede guardar en tu cuenta`,
+        });
+      }
+      if (appointment.customerUserId && appointment.customerUserId !== req.user!.id) {
+        return reply.status(409).send({ error: "Esta cita ya está guardada en otra cuenta" });
+      }
+      if (appointment.customerUserId === req.user!.id) {
+        return { appointment };
+      }
+      const business = await store.getBusiness(appointment.businessId);
+      if (business && business.ownerId === req.user!.id) {
+        return reply.status(409).send({
+          error: "El dueño del negocio no puede guardar la cita como cliente",
+        });
+      }
+      const { phone } = (req.body ?? {}) as { phone?: string };
+      if (appointment.customerPhone) {
+        if (!phone || !phone.trim()) {
+          return reply.status(400).send({
+            error: "Confirma tu teléfono para guardar esta cita en tu cuenta",
+          });
+        }
+        if (phoneKey(phone) !== phoneKey(appointment.customerPhone)) {
+          return reply.status(409).send({
+            error: "El teléfono no coincide con el de esta cita: esta cita es de otro número",
+          });
+        }
+      }
+      const updated = await store.updateAppointment(appointment.id, {
+        customerUserId: req.user!.id,
+      });
+      return { appointment: updated ?? appointment };
+    },
+  );
 }

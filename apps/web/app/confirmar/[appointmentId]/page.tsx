@@ -33,6 +33,7 @@ interface Appointment {
   expiresAt: string;
   customerName: string;
   customerPhone: string;
+  customerUserId: string | null;
 }
 interface Business {
   name: string;
@@ -54,6 +55,22 @@ export default function ConfirmPage() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [notFound, setNotFound] = useState(false);
+  // Sesión (best effort): si el cliente entró con Google, puede guardar
+  // la cita en su cuenta. 401 = sin sesión, no es error.
+  const [meId, setMeId] = useState<string | null>(null);
+  const [claimPhone, setClaimPhone] = useState("");
+  const [claimLoading, setClaimLoading] = useState(false);
+  const [claimError, setClaimError] = useState("");
+  const [claimDone, setClaimDone] = useState(false);
+
+  useEffect(() => {
+    fetch(`${API}/auth/me`, { credentials: "include" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.user?.id) setMeId(d.user.id);
+      })
+      .catch(() => {});
+  }, []);
 
   const load = useCallback(async () => {
     const res = await fetch(`${API}/appointments/${appointmentId}`);
@@ -98,6 +115,7 @@ export default function ConfirmPage() {
       const res = await fetch(`${API}/payments`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        credentials: "include",
         body: JSON.stringify({ appointmentId: appointment.id }),
         signal: controller.signal,
       });
@@ -126,6 +144,35 @@ export default function ConfirmPage() {
     } finally {
       clearTimeout(timer);
       setLoading(false);
+    }
+  }
+
+  // Reclamo: guarda la cita manual en la cuenta del cliente. El teléfono
+  // debe coincidir con el que el negocio registró al apartarla; si no,
+  // la API responde 409 ("esta cita es de otro número"). Opcional: sin
+  // reclamo, el pago sigue igual.
+  async function claim() {
+    if (!appointment) return;
+    setClaimError("");
+    setClaimLoading(true);
+    try {
+      const res = await fetch(`${API}/appointments/${appointment.id}/claim`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ phone: claimPhone }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setClaimError(apiErrorMessage(data, "No se pudo guardar la cita."));
+        return;
+      }
+      setAppointment(data.appointment);
+      setClaimDone(true);
+    } catch {
+      setClaimError("No se pudo contactar a la API (¿corre en :3001?)");
+    } finally {
+      setClaimLoading(false);
     }
   }
 
@@ -188,6 +235,46 @@ export default function ConfirmPage() {
             <br />
             Anticipo: ${appointment.depositAmount} MXN
           </p>
+          {appointment.status === "hold" && !expired && (
+            <div className={styles.claimBox}>
+              {claimDone || (meId && appointment.customerUserId === meId) ? (
+                <p>✅ Esta cita quedó guardada en tu cuenta.</p>
+              ) : meId && appointment.customerUserId ? (
+                <p>Esta cita ya está guardada en otra cuenta.</p>
+              ) : meId ? (
+                <>
+                  <p>¿Es tu cita? Guárdala en tu cuenta para verla en tu historial.</p>
+                  <label className={styles.field}>
+                    Tu teléfono
+                    <input
+                      className={styles.input}
+                      type="tel"
+                      placeholder="Tu teléfono"
+                      value={claimPhone}
+                      onChange={(e) => setClaimPhone(e.target.value)}
+                    />
+                  </label>
+                  <div className={styles.btnRow}>
+                    <button
+                      className={`${styles.btn} ${styles.btnSecondary}`}
+                      onClick={claim}
+                      disabled={claimLoading}
+                    >
+                      {claimLoading ? "Guardando…" : "Guardar esta cita en mi cuenta"}
+                    </button>
+                  </div>
+                  {claimError && <p className={styles.error}>{claimError}</p>}
+                </>
+              ) : (
+                <a
+                  className={styles.btnLink}
+                  href={`${API}/auth/google?returnTo=${encodeURIComponent(`/confirmar/${appointment.id}`)}`}
+                >
+                  Entrar con Google para guardar esta cita en tu cuenta
+                </a>
+              )}
+            </div>
+          )}
           {appointment.status === "hold" && !expired && !qrPayload && (
             <>
               <div className={styles.btnRow}>

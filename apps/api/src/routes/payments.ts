@@ -14,21 +14,41 @@
 // El hold puede vencer mientras se genera el QR (10 min autoservicio):
 // si al terminar la cita ya no está en hold, se devuelve 409
 // "hold_expired" y NO se muestra un QR de una hora ya liberada.
+//
+// Citas reclamables: si el que paga trae sesión de cliente y la cita
+// aún no tiene cuenta, se vincula aquí (mismo efecto que el botón de
+// reclamo de /confirmar, sin pedir el teléfono de nuevo: el link de la
+// cita ya es la credencial que autoriza pagarla). No se roba una cita
+// ya reclamada por otro, y el dueño del negocio no se vincula como
+// cliente de su propio negocio.
 import type { FastifyInstance } from "fastify";
 import { createPeyQr, extractQrPayload, PeyTimeoutError } from "@apartados/pey";
 import { createChargeSchema } from "@apartados/shared";
+import { resolveOptionalAuth } from "../middleware/auth";
 import type { AppointmentStore } from "../store";
 
 export function paymentRoutes(app: FastifyInstance, store: AppointmentStore) {
-  app.post("/payments", async (req, reply) => {
+  app.post("/payments", { preHandler: resolveOptionalAuth(store) }, async (req, reply) => {
     const body = req.body as { appointmentId?: string; amount?: number };
     if (!body?.appointmentId) {
       return reply.status(400).send({ error: "appointmentId requerido" });
     }
-    const appointment = await store.getAppointment(body.appointmentId);
+    let appointment = await store.getAppointment(body.appointmentId);
     if (!appointment) return reply.status(404).send({ error: "Cita no encontrada" });
     if (appointment.status !== "hold") {
       return reply.status(409).send({ error: `La cita está ${appointment.status}, no en espera` });
+    }
+    // Reclamo al confirmar: el cliente pagó con sesión y la cita era
+    // manual (sin cuenta). Se vincula antes de generar el QR para que
+    // la cita ya quede en su historial aunque el QR falle y reintente.
+    if (req.user && !appointment.customerUserId) {
+      const business = await store.getBusiness(appointment.businessId);
+      if (!business || business.ownerId !== req.user.id) {
+        const linked = await store.updateAppointment(appointment.id, {
+          customerUserId: req.user.id,
+        });
+        if (linked) appointment = linked;
+      }
     }
     const amount = body.amount ?? appointment.depositAmount;
     const parsed = createChargeSchema.safeParse({

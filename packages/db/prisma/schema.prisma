@@ -92,9 +92,17 @@ model Appointment {
   transactionId  String?
   customerName   String?
   customerPhone  String?
+  // Cliente dueño de la cita (cuenta de Google): null = cita sin cuenta
+  // (flujo manual por WhatsApp o reserva anónima). El cliente la reclama
+  // en /confirmar (POST /appointments/:id/claim) o se vincula al pagar
+  // con sesión; con ella la cita aparece en su historial. Sin relación
+  // Prisma a User a propósito: el vínculo es solo el id.
+  customerUserId String?
   payments       Payment[]
   createdAt      DateTime @default(now())
   expiresAt      DateTime // fin del hold: createdAt + 10 min (cliente) o 60 min (negocio)
+
+  @@index([customerUserId])
 }
 
 model Payment {

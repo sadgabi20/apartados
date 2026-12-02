@@ -120,6 +120,7 @@ function toAppointmentRecord(a: PrismaAppointment): AppointmentRecord {
     transactionId: a.transactionId,
     customerName: a.customerName ?? "",
     customerPhone: a.customerPhone ?? "",
+    customerUserId: a.customerUserId,
     expiresAt: a.expiresAt.toISOString(),
     createdAt: a.createdAt.toISOString(),
   };
@@ -395,6 +396,7 @@ export async function createPrismaStore(prisma: PrismaClient): Promise<Appointme
             transactionId: a.transactionId,
             customerName: a.customerName,
             customerPhone: a.customerPhone,
+            customerUserId: a.customerUserId ?? null,
             expiresAt: new Date(a.expiresAt),
           },
         });
@@ -421,6 +423,7 @@ export async function createPrismaStore(prisma: PrismaClient): Promise<Appointme
               transactionId: a.transactionId,
               customerName: a.customerName,
               customerPhone: a.customerPhone,
+              customerUserId: a.customerUserId ?? null,
               expiresAt: new Date(a.expiresAt),
             },
           });
@@ -447,6 +450,7 @@ export async function createPrismaStore(prisma: PrismaClient): Promise<Appointme
       if (patch.googleEventId !== undefined) data.googleEventId = patch.googleEventId;
       if (patch.peyQrId !== undefined) data.peyQrId = patch.peyQrId;
       if (patch.transactionId !== undefined) data.transactionId = patch.transactionId;
+      if (patch.customerUserId !== undefined) data.customerUserId = patch.customerUserId;
       if (patch.startAt !== undefined) data.startAt = new Date(patch.startAt);
       if (patch.endAt !== undefined) data.endAt = new Date(patch.endAt);
       if (patch.expiresAt !== undefined) data.expiresAt = new Date(patch.expiresAt);

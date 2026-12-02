@@ -80,6 +80,10 @@ export interface AppointmentRecord {
   transactionId: string | null;
   customerName: string;
   customerPhone: string;
+  // Cliente dueño de la cita (id interno de User): null = cita sin
+  // cuenta (flujo manual por WhatsApp o reserva anónima). Se vincula
+  // con POST /appointments/:id/claim o al pagar con sesión.
+  customerUserId: string | null;
   expiresAt: string;
   createdAt: string;
 }
@@ -270,6 +274,7 @@ export function createMemoryStore(): AppointmentStore {
     createAppointment: async (a) => {
       const rec: AppointmentRecord = {
         ...a,
+        customerUserId: a.customerUserId ?? null,
         id: a.id ?? crypto.randomUUID(),
         numRef: a.numRef ?? String(++nextNumRef),
         createdAt: new Date().toISOString(),
