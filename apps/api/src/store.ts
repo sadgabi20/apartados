@@ -108,6 +108,13 @@ export interface AppointmentStore {
   getBusinessBySlug(slug: string): Promise<BusinessRecord | undefined>;
   getBusiness(id: string): Promise<BusinessRecord | undefined>;
   saveBusiness(b: BusinessRecord): Promise<void>;
+  // Borra el negocio y todo lo suyo: servicios, citas (+ sus pagos),
+  // cuenta de Google y cuenta de pagos. Sin migración: el borrado es en
+  // código (las relaciones no tienen onDelete: Cascade salvo la cuenta
+  // de pagos). La web lo ofrece en la zona de peligro de /negocio/[slug].
+  // Los eventos de Google de las citas los borra antes el endpoint
+  // DELETE (best effort); este método solo toca la base de datos.
+  deleteBusiness(id: string): Promise<void>;
   // Cuenta de pagos Pey (CoDi): una por negocio. saveBankAccount hace
   // upsert por businessId (re-registrar reemplaza la cuenta anterior).
   getBankAccount(businessId: string): Promise<PeyBankAccountRecord | undefined>;
@@ -179,6 +186,21 @@ export function createMemoryStore(): AppointmentStore {
     getBusiness: async (id) => businesses.get(id),
     saveBusiness: async (b) => {
       businesses.set(b.id, b);
+    },
+    deleteBusiness: async (id) => {
+      // Hijos primero: citas del negocio, servicios del negocio, cuenta
+      // de pagos. La cuenta de Google vive dentro del BusinessRecord en
+      // memoria, así que muere con el negocio. (En Prisma, los pagos
+      // viven en su propia tabla y se borran ahí; aquí no hay mapa de
+      // pagos: los datos del pago viven en la cita.)
+      for (const a of [...appointments.values()]) {
+        if (a.businessId === id) appointments.delete(a.id);
+      }
+      for (const s of [...services.values()]) {
+        if (s.businessId === id) services.delete(s.id);
+      }
+      bankAccounts.delete(id);
+      businesses.delete(id);
     },
     getBankAccount: async (businessId) => bankAccounts.get(businessId),
     saveBankAccount: async (a) => {

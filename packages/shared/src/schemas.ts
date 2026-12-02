@@ -13,9 +13,19 @@ export const createAppointmentSchema = z.object({
   source: z.enum(["customer", "business"]).optional().default("customer"),
 });
 
-export const updateBusinessSchema = z.object({
-  agendaVisibility: z.enum(["public", "private"]),
-});
+// PATCH /businesses/:slug — editar negocio. Ambos campos opcionales,
+// pero al menos uno debe venir (el toggle actual manda solo
+// agendaVisibility y debe seguir funcionando). El slug NO se edita:
+// rompería los links existentes (/b/[slug], /negocio/[slug]).
+export const updateBusinessSchema = z
+  .object({
+    // Nombre: con trim; vacío tras trim = inválido.
+    name: z.string().trim().min(1).max(100).optional(),
+    agendaVisibility: z.enum(["public", "private"]).optional(),
+  })
+  .refine((d) => d.name !== undefined || d.agendaVisibility !== undefined, {
+    message: "Nada que actualizar",
+  });
 
 // Auth Fase 2 — crear negocio + primer servicio (POST /businesses).
 // agendaVisibility es OBLIGATORIA, sin default: al crear un negocio se

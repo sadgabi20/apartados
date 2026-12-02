@@ -4,13 +4,18 @@
 // Protegido: ownerId = usuario de la sesión. El slug debe ser único y con
 // formato ^[a-z0-9-]+$; la visibilidad es obligatoria, sin default
 // silencioso (decisión de Axel §10).
-// PATCH /businesses/:slug { agendaVisibility: "public" | "private" } —
-// cambia pública/privada. Protegido (Fase 1): solo el dueño del negocio.
+// PATCH /businesses/:slug { name?, agendaVisibility? } — edita el nombre
+// y/o la visibilidad. Protegido (Fase 1): solo el dueño del negocio.
 // barberia-demo se reclama en el login de su dueño (Fase 3,
 // DEMO_OWNER_GOOGLE_SUB); hasta entonces su PATCH da 403 para todos.
+// DELETE /businesses/:slug — borra el negocio y sus dependientes
+// (servicios, citas y sus pagos, cuenta de Google y cuenta de pagos).
+// También borra los eventos de Google de las citas (best effort).
 import type { FastifyInstance } from "fastify";
+import { deleteEvent } from "@apartados/google-calendar";
 import { createBusinessSchema, updateBusinessSchema } from "@apartados/shared";
 import { requireAuth, requireBusinessOwner } from "../middleware/auth";
+import { googleCtxForBusiness } from "../services/google-auth";
 import type { AppointmentStore, BusinessRecord } from "../store";
 
 function publicBusiness(business: BusinessRecord) {
@@ -69,9 +74,48 @@ export function businessRoutes(app: FastifyInstance, store: AppointmentStore) {
       }
       // requireBusinessOwner ya cargó el negocio y verificó la propiedad.
       const business = req.business!;
-      const updated = { ...business, agendaVisibility: parsed.data.agendaVisibility };
+      const updated = {
+        ...business,
+        // Solo se aplica lo que vino: el toggle manda solo
+        // agendaVisibility y la edición de nombre solo name.
+        ...(parsed.data.name !== undefined ? { name: parsed.data.name } : {}),
+        ...(parsed.data.agendaVisibility !== undefined
+          ? { agendaVisibility: parsed.data.agendaVisibility }
+          : {}),
+      };
       await store.saveBusiness(updated);
       return { business: publicBusiness(updated) };
+    },
+  );
+
+  app.delete(
+    "/businesses/:slug",
+    { preHandler: [requireAuth(store), requireBusinessOwner(store)] },
+    async (req, reply) => {
+      // requireBusinessOwner ya cargó el negocio y verificó la propiedad
+      // (404 si no existe, 403 si no es dueño).
+      const business = req.business!;
+      // Borrar los eventos de Google de las citas ANTES de borrar la
+      // base: si no, quedan eventos huérfanos en el calendario del
+      // dueño. Best effort, como release-expired: si Google falla
+      // (token caducado, evento ya borrado), el negocio se borra igual
+      // y los eventos que queden son una limitación conocida.
+      const appointments = await store.listAppointmentsByBusiness(business.id);
+      const google = googleCtxForBusiness(store, business);
+      if (google) {
+        for (const appt of appointments) {
+          if (!appt.googleEventId) continue;
+          try {
+            await deleteEvent(google.accessToken, google.calendarId, appt.googleEventId, {
+              refreshAccessToken: google.refreshAccessToken,
+            });
+          } catch {
+            // Evento ya borrado o Google no responde: se sigue con el resto.
+          }
+        }
+      }
+      await store.deleteBusiness(business.id);
+      return { deleted: true };
     },
   );
 }

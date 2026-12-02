@@ -318,6 +318,21 @@ export async function createPrismaStore(prisma: PrismaClient): Promise<Appointme
         await prisma.googleAccount.deleteMany({ where: { businessId: b.id } });
       }
     },
+    deleteBusiness: async (id) => {
+      // Todo en una transacción: si algo falla, no queda el negocio a
+      // medias. Hijos primero (pagos → citas → servicios → cuentas) y
+      // el negocio al final. Los pagos se borran aunque hoy la API no
+      // escriba en esa tabla: el modelo existe y no tiene onDelete:
+      // Cascade, así que sin esto un pago huérfano bloquearía el borrado.
+      await prisma.$transaction([
+        prisma.payment.deleteMany({ where: { appointment: { businessId: id } } }),
+        prisma.appointment.deleteMany({ where: { businessId: id } }),
+        prisma.service.deleteMany({ where: { businessId: id } }),
+        prisma.googleAccount.deleteMany({ where: { businessId: id } }),
+        prisma.peyBankAccount.deleteMany({ where: { businessId: id } }),
+        prisma.business.delete({ where: { id } }),
+      ]);
+    },
     createBusiness: async (b) => {
       if (!b.ownerId) {
         throw new Error("createBusiness requiere ownerId (NOT NULL desde Fase 3)");

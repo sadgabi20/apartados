@@ -354,6 +354,12 @@ select.input {
   background: var(--apt-accent-secondary);
 }
 
+/* Botón de la zona de peligro (eliminar negocio): rojo del sistema
+   de avisos, mismo color de texto que .error. */
+.btnDanger {
+  background: #9b2226;
+}
+
 /* Link con aspecto de botón (para enlaces que deben abrir en pestaña
    nueva, como el de WhatsApp, que CtaButton no cubre). */
 .btnLink,

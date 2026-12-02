@@ -63,6 +63,16 @@ function BusinessPageContent() {
   // pantalla), así que un fallo del toggle no se veía.
   const [visibilityError, setVisibilityError] = useState("");
   const [visibilityBusy, setVisibilityBusy] = useState(false);
+  // Edición del nombre: businessName es el valor del input (name ya es el
+  // nombre del cliente en "Apartar cita"). Error y carga junto al botón,
+  // como el toggle.
+  const [businessName, setBusinessName] = useState("");
+  const [saveNameError, setSaveNameError] = useState("");
+  const [saveNameBusy, setSaveNameBusy] = useState(false);
+  // Eliminar: confirmación en dos pasos (botón → "¿Seguro?" → DELETE).
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
+  const [deleteBusy, setDeleteBusy] = useState(false);
   const [copied, setCopied] = useState(false);
   const [calendarConnected, setCalendarConnected] = useState<boolean | null>(null);
 
@@ -86,7 +96,10 @@ function BusinessPageContent() {
     fetch(`${API}/businesses/${slug}`)
       .then((r) => r.json())
       .then((d) => {
-        if (d.business) setBusiness(d.business);
+        if (d.business) {
+          setBusiness(d.business);
+          setBusinessName(d.business.name);
+        }
         if (d.error) setError(apiErrorMessage(d, "No se pudo cargar el negocio."));
       })
       .catch(() => setError("No se pudo contactar a la API (¿corre en :3001?)"));
@@ -142,6 +155,70 @@ function BusinessPageContent() {
       setVisibilityError("No se pudo contactar a la API, inténtalo de nuevo.");
     } finally {
       setVisibilityBusy(false);
+    }
+  }
+
+  async function saveBusinessName() {
+    setSaveNameError("");
+    if (!business || !businessName.trim()) {
+      setSaveNameError("El nombre no puede estar vacío.");
+      return;
+    }
+    setSaveNameBusy(true);
+    try {
+      const res = await fetch(`${API}/businesses/${slug}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ name: businessName.trim() }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        if (res.status === 401) {
+          router.replace(`/login?next=${encodeURIComponent(`/negocio/${slug}`)}`);
+          return;
+        }
+        if (res.status === 403) {
+          setSaveNameError("Este negocio pertenece a otra cuenta. ¿Entraste con el Google correcto?");
+          return;
+        }
+        setSaveNameError(apiErrorMessage(data, "No se pudo guardar el nombre."));
+        return;
+      }
+      setBusiness(data.business);
+    } catch {
+      setSaveNameError("No se pudo contactar a la API, inténtalo de nuevo.");
+    } finally {
+      setSaveNameBusy(false);
+    }
+  }
+
+  async function deleteBusiness() {
+    setDeleteError("");
+    setDeleteBusy(true);
+    try {
+      const res = await fetch(`${API}/businesses/${slug}`, {
+        method: "DELETE",
+        credentials: "include",
+      });
+      if (res.ok) {
+        router.replace("/dashboard");
+        return;
+      }
+      const data = await res.json().catch(() => ({}));
+      if (res.status === 401) {
+        router.replace(`/login?next=${encodeURIComponent(`/negocio/${slug}`)}`);
+        return;
+      }
+      if (res.status === 403) {
+        setDeleteError("Este negocio pertenece a otra cuenta. ¿Entraste con el Google correcto?");
+        return;
+      }
+      setDeleteError(apiErrorMessage(data, "No se pudo eliminar el negocio."));
+    } catch {
+      setDeleteError("No se pudo contactar a la API, inténtalo de nuevo.");
+    } finally {
+      setDeleteBusy(false);
     }
   }
 
@@ -234,6 +311,31 @@ function BusinessPageContent() {
         )}
         {business && (
           <section className={styles.card}>
+            <h2 className={styles.cardTitle}>Datos del negocio</h2>
+            <label className={styles.field}>
+              Nombre del negocio
+              <input
+                className={styles.input}
+                placeholder="Nombre del negocio"
+                value={businessName}
+                onChange={(e) => setBusinessName(e.target.value)}
+              />
+            </label>
+            <p className={styles.kv}>El slug ({slug}) no se puede cambiar: rompería los links de reserva.</p>
+            <p className={styles.btnRow}>
+              <button
+                className={styles.btn}
+                disabled={saveNameBusy || businessName.trim() === business.name}
+                onClick={saveBusinessName}
+              >
+                {saveNameBusy ? "Guardando…" : "Guardar nombre"}
+              </button>
+            </p>
+            {saveNameError && <p className={styles.error}>{saveNameError}</p>}
+          </section>
+        )}
+        {business && (
+          <section className={styles.card}>
             <h2 className={styles.cardTitle}>Cuenta de pagos</h2>
             <BankAccountSection slug={slug} />
           </section>
@@ -305,6 +407,46 @@ function BusinessPageContent() {
               </a>
             </div>
             {copied && <p className={`${styles.notice} ${styles.noticeOk}`}>Link copiado.</p>}
+          </section>
+        )}
+        {business && (
+          <section className={styles.card}>
+            <h2 className={styles.cardTitle}>Eliminar negocio</h2>
+            <p>
+              Se eliminan el negocio, sus servicios, sus citas y su cuenta de pagos. Esta acción no se
+              puede deshacer.
+            </p>
+            {!confirmDelete ? (
+              <p className={styles.btnRow}>
+                <button
+                  className={`${styles.btn} ${styles.btnDanger}`}
+                  onClick={() => setConfirmDelete(true)}
+                >
+                  Eliminar negocio
+                </button>
+              </p>
+            ) : (
+              <>
+                <p>¿Seguro? Se eliminan el negocio, sus servicios y sus citas.</p>
+                <p className={styles.btnRow}>
+                  <button
+                    className={`${styles.btn} ${styles.btnDanger}`}
+                    disabled={deleteBusy}
+                    onClick={deleteBusiness}
+                  >
+                    {deleteBusy ? "Eliminando…" : "Sí, eliminar"}
+                  </button>
+                  <button
+                    className={`${styles.btn} ${styles.btnGhost}`}
+                    disabled={deleteBusy}
+                    onClick={() => setConfirmDelete(false)}
+                  >
+                    Cancelar
+                  </button>
+                </p>
+              </>
+            )}
+            {deleteError && <p className={styles.error}>{deleteError}</p>}
           </section>
         )}
       </div>
