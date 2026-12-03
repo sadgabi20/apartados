@@ -11,6 +11,7 @@
 import { Suspense, useEffect, useState } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import BankAccountSection from "../../../components/bank-account-section";
+import LoyaltySection from "../../../components/loyalty-section";
 import OwnerNav from "../../../components/owner-nav";
 import PageShell from "../../../components/landing/PageShell";
 import styles from "../../../components/landing/secondary.module.css";
@@ -338,6 +339,12 @@ function BusinessPageContent() {
           <section className={styles.card}>
             <h2 className={styles.cardTitle}>Cuenta de pagos</h2>
             <BankAccountSection slug={slug} />
+          </section>
+        )}
+        {business && (
+          <section className={styles.card}>
+            <h2 className={styles.cardTitle}>Fidelidad</h2>
+            <LoyaltySection slug={slug} />
           </section>
         )}
         <section className={styles.card}>

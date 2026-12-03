@@ -16,17 +16,23 @@ datasource db {
 
 // Auth Fase 1: solo el dueño del negocio se autentica ("Entrar con Google").
 // La identidad es googleSub (el "sub" del id_token), nunca el email.
-// El cliente final NO tiene login: su link /confirmar/[id] es el token.
+// Lealtad v1: el cliente TAMBIÉN entra con Google (mismo OAuth, mode=client);
+// la distinción cliente/dueño es derivada (dueño = tiene negocios), sin rol.
 model User {
   id         String    @id @default(cuid())
   googleSub  String    @unique // "sub" del id_token: identidad estable, nunca cambia
   email      String    @unique // solo para mostrar y contactar; NUNCA es la clave de identidad
   name       String?
   avatarUrl  String?
+  // Teléfono del cliente (lealtad v1): se pide tras el primer login.
+  // También sirve como contacto del dueño, opcional.
+  phone      String?
   createdAt  DateTime  @default(now())
   updatedAt  DateTime  @updatedAt
   sessions   Session[]
   businesses Business[]
+  loyaltyRedemptions LoyaltyRedemption[]
+  customerAppointments Appointment[]
 }
 
 model Session {
@@ -61,6 +67,8 @@ model Business {
   // Cuenta de pagos Pey (CoDi): 1:1, opcional. La CLABE completa NUNCA
   // se guarda: solo el id de Pey + los últimos 4 dígitos (ver modelo).
   bankAccount PeyBankAccount?
+  // Campaña de lealtad del negocio (v1): una activa por negocio.
+  loyaltyCampaign LoyaltyCampaign?
   createdAt DateTime      @default(now())
 
   @@index([ownerId])
@@ -92,9 +100,21 @@ model Appointment {
   transactionId  String?
   customerName   String?
   customerPhone  String?
+  // Lealtad v1: vínculo con la cuenta del cliente que reservó (null =
+  // cita sin cuenta, el flujo actual, que sigue existiendo). El progreso
+  // y el historial del cliente se derivan de este campo.
+  customerUserId String?
+  customerUser   User?   @relation(fields: [customerUserId], references: [id], onDelete: SetNull)
+  // MXN descontados por recompensa de lealtad en esta cita (lo pone
+  // POST /payments cuando aplica el %; el webhook lo usa para registrar
+  // la redemption al confirmar). null = sin descuento.
+  discountAmount Int?
+  loyaltyRedemption LoyaltyRedemption?
   payments       Payment[]
   createdAt      DateTime @default(now())
   expiresAt      DateTime // fin del hold: createdAt + 10 min (cliente) o 60 min (negocio)
+
+  @@index([customerUserId])
 }
 
 model Payment {
@@ -145,4 +165,41 @@ model PeyBankAccount {
   errorMessage     String?
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
+}
+
+// Lealtad v1 — cuentas de clientes (solo lo básico).
+// Una campaña activa por negocio: N visitas confirmadas → % de
+// descuento sobre el anticipo de la siguiente cita. El progreso es
+// derivado (citas confirmed desde la última redemption), sin contadores
+// ni tabla de progreso. En v1 el único rewardType es "deposit_percent"
+// (el "anticipo gratis" quedó fuera por decisión de alcance).
+model LoyaltyCampaign {
+  id             String   @id @default(cuid())
+  businessId     String   @unique
+  business       Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  visitsRequired Int
+  rewardType     String   // en v1 solo "deposit_percent"
+  rewardPercent  Int?     // solo para "deposit_percent"
+  active         Boolean  @default(true)
+  redemptions    LoyaltyRedemption[]
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+// Una fila por recompensa usada: auditoría mínima y reinicio del
+// progreso (las visitas se cuentan desde la última redemption de ese
+// cliente en ese negocio).
+model LoyaltyRedemption {
+  id               String          @id @default(cuid())
+  campaignId       String
+  campaign         LoyaltyCampaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  customerUserId   String
+  customerUser     User            @relation(fields: [customerUserId], references: [id], onDelete: Cascade)
+  appointmentId    String          @unique
+  appointment      Appointment     @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  rewardType       String
+  amountDiscounted Int             // MXN que se descontó del anticipo
+  createdAt        DateTime        @default(now())
+
+  @@index([customerUserId])
 }

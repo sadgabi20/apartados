@@ -54,6 +54,13 @@ export default function ConfirmPage() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [notFound, setNotFound] = useState(false);
+  // Recompensa de lealtad aplicada al QR (viene en la respuesta de
+  // POST /payments). null = sin descuento.
+  const [reward, setReward] = useState<{
+    percent: number;
+    discountAmount: number;
+    effectiveAmount: number;
+  } | null>(null);
 
   const load = useCallback(async () => {
     const res = await fetch(`${API}/appointments/${appointmentId}`);
@@ -107,6 +114,7 @@ export default function ConfirmPage() {
         return;
       }
       setAppointment(data.appointment);
+      setReward(data.reward ?? null);
       // Si Pey no devolvió un payload legible, no se inventa un QR con el
       // JSON crudo (un banco no lo podría cobrar): se muestra el error y
       // queda el botón para reintentar.
@@ -207,6 +215,12 @@ export default function ConfirmPage() {
           {appointment.status === "hold" && !expired && qrPayload && (
             <div className={styles.qrCard}>
               <h2 className={styles.cardTitle}>Paga tu anticipo</h2>
+              {reward && (
+                <p className={`${styles.notice} ${styles.noticeOk}`}>
+                  Recompensa aplicada: {reward.percent}% de descuento — pagas $
+                  {reward.effectiveAmount} en vez de ${service?.depositAmount ?? reward.effectiveAmount + reward.discountAmount}.
+                </p>
+              )}
               <QrCodeImage payload={qrPayload} />
               <p>Escanea el QR con tu app bancaria (CoDi). Tienes 10 minutos para pagar este QR.</p>
             </div>

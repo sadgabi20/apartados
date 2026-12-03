@@ -62,6 +62,10 @@ export async function createHold(input: {
   startAt: string; // ISO
   customerName: string;
   customerPhone: string;
+  // Lealtad v1: cuenta del cliente que reservó (null = cita sin cuenta).
+  // Solo se pone cuando la reserva la hace el propio cliente logueado;
+  // la cita manual del negocio nunca lo lleva.
+  customerUserId?: string | null;
   holdMinutes?: number;
 }): Promise<AppointmentRecord> {
   const start = new Date(input.startAt);
@@ -121,6 +125,8 @@ export async function createHold(input: {
     transactionId: null,
     customerName: input.customerName,
     customerPhone: input.customerPhone,
+    customerUserId: input.customerUserId ?? null,
+    discountAmount: null,
     expiresAt,
   });
 }
