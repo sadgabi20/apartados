@@ -444,6 +444,22 @@ select.input {
   color: #4c5230;
 }
 
+/* Caja de reclamo en /confirmar: guardar la cita manual en la cuenta
+   del cliente. Mismo fondo y borde que .notice, con espacio propio. */
+.claimBox {
+  padding: 12px 16px;
+  background: var(--apt-surface);
+  border: 1px solid var(--apt-border);
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.claimBox p {
+  margin: 0;
+}
+
 /* ---------- Huecos de hora ---------- */
 
 .slotGrid {

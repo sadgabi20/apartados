@@ -512,6 +512,7 @@ export async function createPrismaStore(prisma: PrismaClient): Promise<Appointme
       if (patch.peyQrId !== undefined) data.peyQrId = patch.peyQrId;
       if (patch.transactionId !== undefined) data.transactionId = patch.transactionId;
       if (patch.discountAmount !== undefined) data.discountAmount = patch.discountAmount;
+      if (patch.customerUserId !== undefined) data.customerUserId = patch.customerUserId;
       if (patch.startAt !== undefined) data.startAt = new Date(patch.startAt);
       if (patch.endAt !== undefined) data.endAt = new Date(patch.endAt);
       if (patch.expiresAt !== undefined) data.expiresAt = new Date(patch.expiresAt);

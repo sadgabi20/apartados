@@ -100,9 +100,11 @@ model Appointment {
   transactionId  String?
   customerName   String?
   customerPhone  String?
-  // Lealtad v1: vínculo con la cuenta del cliente que reservó (null =
-  // cita sin cuenta, el flujo actual, que sigue existiendo). El progreso
-  // y el historial del cliente se derivan de este campo.
+  // Lealtad v1 / citas reclamables: vínculo con la cuenta del cliente
+  // que reservó (null = cita sin cuenta, el flujo actual, que sigue
+  // existiendo). El progreso y el historial del cliente se derivan de
+  // este campo; la cita manual se reclama en /confirmar
+  // (POST /appointments/:id/claim) o se vincula al pagar con sesión.
   customerUserId String?
   customerUser   User?   @relation(fields: [customerUserId], references: [id], onDelete: SetNull)
   // MXN descontados por recompensa de lealtad en esta cita (lo pone
