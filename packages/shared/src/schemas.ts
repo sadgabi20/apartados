@@ -49,6 +49,27 @@ export const createChargeSchema = z.object({
   numRef: z.string(), // = Appointment.numRef (numérico, máx. 7 dígitos)
 });
 
+// Lealtad v1 — PATCH /auth/me: completar el perfil del cliente tras el
+// primer login (nombre y teléfono). Ambos opcionales, al menos uno.
+export const updateProfileSchema = z
+  .object({
+    name: z.string().trim().min(1).max(100).optional(),
+    phone: z.string().trim().min(1).max(20).optional(),
+  })
+  .refine((d) => d.name !== undefined || d.phone !== undefined, {
+    message: "Nada que actualizar",
+  });
+
+// Lealtad v1 — POST /businesses/:slug/campaign: una campaña activa por
+// negocio. En v1 el único tipo es deposit_percent (% sobre el anticipo),
+// así que el rewardType no se pide: siempre es ese. rewardPercent 1–90:
+// el monto efectivo debe seguir siendo positivo.
+export const saveCampaignSchema = z.object({
+  visitsRequired: z.number().int().min(1).max(20),
+  rewardPercent: z.number().int().min(1).max(90),
+  active: z.boolean().optional().default(true),
+});
+
 // CLABE (18 dígitos): el dígito 18 es verificador. Pesos 3-7-1 repetidos
 // sobre los primeros 17 dígitos; cada producto se toma módulo 10 y el
 // verificador es (10 - suma % 10) % 10. Pey también lo valida en su API

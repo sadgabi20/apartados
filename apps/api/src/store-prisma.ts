@@ -35,6 +35,8 @@ import type {
   PrismaAppointment,
   PrismaBusiness,
   PrismaGoogleAccount,
+  PrismaLoyaltyCampaign,
+  PrismaLoyaltyRedemption,
   PrismaPeyBankAccount,
   PrismaService,
   PrismaSession,
@@ -47,6 +49,8 @@ import type {
   AppointmentStatus,
   AppointmentStore,
   BusinessRecord,
+  LoyaltyCampaignRecord,
+  LoyaltyRedemptionRecord,
   PeyBankAccountRecord,
   PeyBankAccountStatus,
   ServiceRecord,
@@ -121,8 +125,34 @@ function toAppointmentRecord(a: PrismaAppointment): AppointmentRecord {
     customerName: a.customerName ?? "",
     customerPhone: a.customerPhone ?? "",
     customerUserId: a.customerUserId,
+    discountAmount: a.discountAmount,
     expiresAt: a.expiresAt.toISOString(),
     createdAt: a.createdAt.toISOString(),
+  };
+}
+
+function toLoyaltyCampaignRecord(c: PrismaLoyaltyCampaign): LoyaltyCampaignRecord {
+  return {
+    id: c.id,
+    businessId: c.businessId,
+    visitsRequired: c.visitsRequired,
+    rewardType: c.rewardType,
+    rewardPercent: c.rewardPercent,
+    active: c.active,
+    createdAt: c.createdAt.toISOString(),
+    updatedAt: c.updatedAt.toISOString(),
+  };
+}
+
+function toLoyaltyRedemptionRecord(r: PrismaLoyaltyRedemption): LoyaltyRedemptionRecord {
+  return {
+    id: r.id,
+    campaignId: r.campaignId,
+    customerUserId: r.customerUserId,
+    appointmentId: r.appointmentId,
+    rewardType: r.rewardType,
+    amountDiscounted: r.amountDiscounted,
+    createdAt: r.createdAt.toISOString(),
   };
 }
 
@@ -133,6 +163,7 @@ function toUserRecord(u: PrismaUser): UserRecord {
     email: u.email,
     name: u.name,
     avatarUrl: u.avatarUrl,
+    phone: u.phone,
     createdAt: u.createdAt.toISOString(),
     updatedAt: u.updatedAt.toISOString(),
   };
@@ -158,6 +189,25 @@ function isNotFound(err: unknown): boolean {
 }
 
 const BUSINESS_INCLUDE = { googleAccount: true } as const;
+
+/**
+ * Campaña demo de lealtad (decisión de Axel 2026-11-30): 10% de descuento
+ * en el anticipo tras 3 visitas confirmadas. Solo se crea si el negocio
+ * aún no tiene campaña: si el dueño la cambió, el seed no la pisa.
+ */
+async function ensureDemoCampaign(prisma: PrismaClient, businessId: string): Promise<void> {
+  const existing = await prisma.loyaltyCampaign.findUnique({ where: { businessId } });
+  if (existing) return;
+  await prisma.loyaltyCampaign.create({
+    data: {
+      businessId,
+      visitsRequired: 3,
+      rewardType: "deposit_percent",
+      rewardPercent: 10,
+      active: true,
+    },
+  });
+}
 
 /**
  * Seed de la demo en base. Idempotente; se puede correr en cada arranque.
@@ -215,6 +265,7 @@ export async function ensureSeed(prisma: PrismaClient): Promise<void> {
           : {}),
       },
     });
+    await ensureDemoCampaign(prisma, DEMO_BUSINESS_ID);
     return;
   }
 
@@ -234,6 +285,9 @@ export async function ensureSeed(prisma: PrismaClient): Promise<void> {
       });
     }
   }
+  // La demo ya existía (caso de prod): su campaña por defecto se crea
+  // aquí si aún no tiene ninguna.
+  await ensureDemoCampaign(prisma, demo.id);
 }
 
 export async function createPrismaStore(prisma: PrismaClient): Promise<AppointmentStore> {
@@ -321,16 +375,21 @@ export async function createPrismaStore(prisma: PrismaClient): Promise<Appointme
     },
     deleteBusiness: async (id) => {
       // Todo en una transacción: si algo falla, no queda el negocio a
-      // medias. Hijos primero (pagos → citas → servicios → cuentas) y
-      // el negocio al final. Los pagos se borran aunque hoy la API no
+      // medias. Hijos primero (pagos → redenciones → citas → servicios →
+      // cuentas) y el negocio al final. Los pagos se borran aunque hoy la API no
       // escriba en esa tabla: el modelo existe y no tiene onDelete:
       // Cascade, así que sin esto un pago huérfano bloquearía el borrado.
+      // Las redenciones se borran antes que las citas por su FK única a
+      // Appointment (el borrado en cascada de Prisma también las quitaría,
+      // pero explícito es más claro).
       await prisma.$transaction([
         prisma.payment.deleteMany({ where: { appointment: { businessId: id } } }),
+        prisma.loyaltyRedemption.deleteMany({ where: { campaign: { businessId: id } } }),
         prisma.appointment.deleteMany({ where: { businessId: id } }),
         prisma.service.deleteMany({ where: { businessId: id } }),
         prisma.googleAccount.deleteMany({ where: { businessId: id } }),
         prisma.peyBankAccount.deleteMany({ where: { businessId: id } }),
+        prisma.loyaltyCampaign.deleteMany({ where: { businessId: id } }),
         prisma.business.delete({ where: { id } }),
       ]);
     },
@@ -397,6 +456,7 @@ export async function createPrismaStore(prisma: PrismaClient): Promise<Appointme
             customerName: a.customerName,
             customerPhone: a.customerPhone,
             customerUserId: a.customerUserId ?? null,
+            discountAmount: a.discountAmount ?? null,
             expiresAt: new Date(a.expiresAt),
           },
         });
@@ -424,6 +484,7 @@ export async function createPrismaStore(prisma: PrismaClient): Promise<Appointme
               customerName: a.customerName,
               customerPhone: a.customerPhone,
               customerUserId: a.customerUserId ?? null,
+              discountAmount: a.discountAmount ?? null,
               expiresAt: new Date(a.expiresAt),
             },
           });
@@ -450,6 +511,7 @@ export async function createPrismaStore(prisma: PrismaClient): Promise<Appointme
       if (patch.googleEventId !== undefined) data.googleEventId = patch.googleEventId;
       if (patch.peyQrId !== undefined) data.peyQrId = patch.peyQrId;
       if (patch.transactionId !== undefined) data.transactionId = patch.transactionId;
+      if (patch.discountAmount !== undefined) data.discountAmount = patch.discountAmount;
       if (patch.customerUserId !== undefined) data.customerUserId = patch.customerUserId;
       if (patch.startAt !== undefined) data.startAt = new Date(patch.startAt);
       if (patch.endAt !== undefined) data.endAt = new Date(patch.endAt);
@@ -488,6 +550,78 @@ export async function createPrismaStore(prisma: PrismaClient): Promise<Appointme
     getUserById: async (id) => {
       const u = await prisma.user.findUnique({ where: { id } });
       return u ? toUserRecord(u) : undefined;
+    },
+    updateUser: async (id, patch) => {
+      const data: Record<string, unknown> = {};
+      if (patch.name !== undefined) data.name = patch.name;
+      if (patch.phone !== undefined) data.phone = patch.phone;
+      try {
+        const updated = await prisma.user.update({ where: { id }, data });
+        return toUserRecord(updated);
+      } catch (err) {
+        if (isNotFound(err)) return undefined;
+        throw err;
+      }
+    },
+    getCampaign: async (businessId) => {
+      const c = await prisma.loyaltyCampaign.findUnique({ where: { businessId } });
+      return c ? toLoyaltyCampaignRecord(c) : undefined;
+    },
+    saveCampaign: async (c) => {
+      // Upsert por businessId (1:1): reconfigurar reemplaza la campaña
+      // anterior. El id interno se conserva si ya existía una.
+      const saved = await prisma.loyaltyCampaign.upsert({
+        where: { businessId: c.businessId },
+        create: {
+          ...(c.id ? { id: c.id } : {}),
+          businessId: c.businessId,
+          visitsRequired: c.visitsRequired,
+          rewardType: c.rewardType,
+          rewardPercent: c.rewardPercent,
+          active: c.active,
+        },
+        update: {
+          visitsRequired: c.visitsRequired,
+          rewardType: c.rewardType,
+          rewardPercent: c.rewardPercent,
+          active: c.active,
+        },
+      });
+      return toLoyaltyCampaignRecord(saved);
+    },
+    listAppointmentsByCustomer: async (customerUserId, businessId) => {
+      const list = await prisma.appointment.findMany({
+        where: { customerUserId, ...(businessId ? { businessId } : {}) },
+        orderBy: { createdAt: "asc" },
+      });
+      return list.map(toAppointmentRecord);
+    },
+    listRedemptions: async (customerUserId, businessId) => {
+      const list = await prisma.loyaltyRedemption.findMany({
+        where: {
+          customerUserId,
+          ...(businessId ? { campaign: { businessId } } : {}),
+        },
+        orderBy: { createdAt: "asc" },
+      });
+      return list.map(toLoyaltyRedemptionRecord);
+    },
+    getRedemptionByAppointmentId: async (appointmentId) => {
+      const r = await prisma.loyaltyRedemption.findUnique({ where: { appointmentId } });
+      return r ? toLoyaltyRedemptionRecord(r) : undefined;
+    },
+    createRedemption: async (r) => {
+      const created = await prisma.loyaltyRedemption.create({
+        data: {
+          ...(r.id ? { id: r.id } : {}),
+          campaignId: r.campaignId,
+          customerUserId: r.customerUserId,
+          appointmentId: r.appointmentId,
+          rewardType: r.rewardType,
+          amountDiscounted: r.amountDiscounted,
+        },
+      });
+      return toLoyaltyRedemptionRecord(created);
     },
     createSession: async (s) => {
       const created = await prisma.session.create({

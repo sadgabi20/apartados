@@ -8,6 +8,7 @@ import { verifyPeyWebhookSignature } from "@apartados/pey";
 import { GoogleAuthExpiredError } from "@apartados/google-calendar";
 import { peyWebhookSchema } from "@apartados/shared";
 import { confirmAppointment } from "../../services/confirm";
+import { recordRedemptionForConfirmedAppointment } from "../../services/loyalty";
 import { googleCtxForBusiness } from "../../services/google-auth";
 import type { AppointmentStore } from "../../store";
 
@@ -61,6 +62,10 @@ export function peyWebhookRoutes(app: FastifyInstance, store: AppointmentStore) 
         serviceName: service?.name ?? "Servicio",
         transactionId: event.transactionId ?? "",
       });
+      // Lealtad v1: si la cita tenía descuento por recompensa, se
+      // registra la redemption y el progreso del cliente se reinicia.
+      // Idempotente: si el webhook llega dos veces, no se duplica.
+      await recordRedemptionForConfirmedAppointment(store, confirmed);
     } catch (err) {
       // El pago YA entró: si el calendario no se pudo renovar, la cita
       // se confirma igual en base de datos (el evento queda en espera
@@ -75,6 +80,9 @@ export function peyWebhookRoutes(app: FastifyInstance, store: AppointmentStore) 
         status: "confirmed",
         transactionId: event.transactionId ?? "",
       });
+      // Lealtad v1: mismo registro de la redemption que en el camino
+      // normal (la cita se confirma igual aunque el calendario fallara).
+      if (confirmed) await recordRedemptionForConfirmedAppointment(store, confirmed);
       return { ok: true, appointment: confirmed, calendar: "auth-expired" };
     }
     return { ok: true, appointment: confirmed };

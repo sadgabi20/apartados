@@ -67,6 +67,11 @@ export function bookingRoutes(app: FastifyInstance, store: AppointmentStore) {
         startAt,
         customerName,
         customerPhone,
+        // Lealtad v1: si la reserva la hace el propio cliente logueado,
+        // la cita queda vinculada a su cuenta (historial y progreso).
+        // La cita manual del negocio (source=business) nunca lo lleva:
+        // ahí el dueño aparta para otro.
+        customerUserId: source === "customer" ? (req.user?.id ?? null) : null,
         holdMinutes: source === "business" ? 60 : 10,
       });
       return reply.status(201).send({ appointment });

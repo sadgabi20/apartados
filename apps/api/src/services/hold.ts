@@ -62,9 +62,10 @@ export async function createHold(input: {
   startAt: string; // ISO
   customerName: string;
   customerPhone: string;
-  // Cliente que crea la cita (autoservicio con sesión): null = sin
-  // cuenta. El flujo manual del negocio nunca lo pasa: esa cita se
-  // reclama después en /confirmar.
+  // Lealtad v1 / citas reclamables: cuenta del cliente que reservó
+  // (null = cita sin cuenta). Solo se pone cuando la reserva la hace
+  // el propio cliente logueado; la cita manual del negocio nunca lo
+  // lleva: esa cita se reclama después en /confirmar.
   customerUserId?: string | null;
   holdMinutes?: number;
 }): Promise<AppointmentRecord> {
@@ -126,6 +127,7 @@ export async function createHold(input: {
     customerName: input.customerName,
     customerPhone: input.customerPhone,
     customerUserId: input.customerUserId ?? null,
+    discountAmount: null,
     expiresAt,
   });
 }

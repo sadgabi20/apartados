@@ -63,6 +63,27 @@ export default function BookingPage() {
   // La hora elegida todavía NO crea la cita: solo se marca como
   // seleccionada; la reserva se crea al tocar "Confirmar cita".
   const [selectedSlot, setSelectedSlot] = useState<string | null>(null);
+  // Recompensa de lealtad aplicada al QR (viene en la respuesta de
+  // POST /payments). null = sin descuento.
+  const [reward, setReward] = useState<{
+    percent: number;
+    discountAmount: number;
+    effectiveAmount: number;
+  } | null>(null);
+
+  // Lealtad v1: si el cliente ya entró con Google, su nombre y teléfono
+  // vienen de su cuenta (re-agendar en un toque desde /cliente). Solo se
+  // prellena si el campo sigue vacío: lo que escribe manda.
+  useEffect(() => {
+    fetch(`${API}/auth/me`, { credentials: "include" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (!d?.user) return;
+        setName((prev) => prev || d.user.name || "");
+        setPhone((prev) => prev || d.user.phone || "");
+      })
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     fetch(`${API}/businesses/${slug}`)
@@ -127,6 +148,7 @@ export default function BookingPage() {
       }
       setAppointment(pData.appointment);
       setStatus("hold");
+      setReward(pData.reward ?? null);
       // Si Pey no devolvió un payload legible, no se inventa un QR con el
       // JSON crudo (un banco no lo podría cobrar): se muestra el error y
       // queda el botón de reintento.
@@ -151,6 +173,9 @@ export default function BookingPage() {
     const bRes = await fetch(`${API}/bookings`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
+      // Con sesión, la cita queda vinculada a la cuenta del cliente
+      // (lealtad v1: historial y progreso). Sin sesión, como hoy.
+      credentials: "include",
       body: JSON.stringify({
         businessId: business.id,
         serviceId: service.id,
@@ -270,6 +295,12 @@ export default function BookingPage() {
             <p>
               {formatCitaFecha(appointment.startAt)} · anticipo ${appointment.depositAmount} MXN
             </p>
+            {reward && (
+              <p className={`${styles.notice} ${styles.noticeOk}`}>
+                Recompensa aplicada: {reward.percent}% de descuento — pagas $
+                {reward.effectiveAmount} en vez de ${service?.depositAmount ?? reward.effectiveAmount + reward.discountAmount}.
+              </p>
+            )}
             {status === "hold" && !qrPayload && (
               <p>Tienes 10 minutos para pagar el anticipo y confirmar tu cita.</p>
             )}
@@ -291,6 +322,17 @@ export default function BookingPage() {
                 <QrCodeImage payload={qrPayload} />
                 <p>Escanea el QR con tu app bancaria (CoDi). Tienes 10 minutos.</p>
               </>
+            )}
+            {status === "hold" && (
+              <p>
+                <a
+                  className={styles.btnLink}
+                  href={`${API}/auth/google?mode=client&returnTo=${encodeURIComponent("/cliente")}`}
+                >
+                  Guarda tu cuenta con Google
+                </a>{" "}
+                para ver tu progreso y tus recompensas.
+              </p>
             )}
           </section>
         )}

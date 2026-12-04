@@ -15,6 +15,8 @@ import { availabilityRoutes } from "./routes/availability";
 import { bankAccountRoutes } from "./routes/bank-accounts";
 import { bookingRoutes } from "./routes/bookings";
 import { businessRoutes } from "./routes/businesses";
+import { clienteRoutes } from "./routes/cliente";
+import { loyaltyRoutes } from "./routes/loyalty";
 import { paymentRoutes } from "./routes/payments";
 import { peyWebhookRoutes } from "./routes/webhooks/pey";
 import { googleRoutes } from "./routes/google";
@@ -87,6 +89,8 @@ async function main() {
   bankAccountRoutes(app, store);
   bookingRoutes(app, store);
   businessRoutes(app, store);
+  clienteRoutes(app, store);
+  loyaltyRoutes(app, store);
   paymentRoutes(app, store);
   peyWebhookRoutes(app, store);
   googleRoutes(app, store);

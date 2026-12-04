@@ -42,6 +42,8 @@ export interface UserRecord {
   email: string;
   name: string | null;
   avatarUrl: string | null;
+  // Teléfono del cliente (lealtad v1): se pide tras el primer login.
+  phone: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -80,10 +82,14 @@ export interface AppointmentRecord {
   transactionId: string | null;
   customerName: string;
   customerPhone: string;
-  // Cliente dueño de la cita (id interno de User): null = cita sin
-  // cuenta (flujo manual por WhatsApp o reserva anónima). Se vincula
-  // con POST /appointments/:id/claim o al pagar con sesión.
+  // Lealtad v1 / citas reclamables: cuenta del cliente dueño de la cita
+  // (id interno de User): null = cita sin cuenta (flujo manual por
+  // WhatsApp o reserva anónima). Se vincula con POST
+  // /appointments/:id/claim o al pagar con sesión.
   customerUserId: string | null;
+  // MXN descontados por recompensa en esta cita (lo pone POST /payments;
+  // el webhook lo usa para registrar la redemption al confirmar).
+  discountAmount: number | null;
   expiresAt: string;
   createdAt: string;
 }
@@ -106,6 +112,32 @@ export interface PeyBankAccountRecord {
   errorMessage: string | null;
   createdAt: string;
   updatedAt: string;
+}
+
+// Lealtad v1 — campaña por negocio (una activa por negocio).
+// rewardType en v1 solo es "deposit_percent": % de descuento sobre el
+// anticipo de la siguiente cita tras N visitas confirmadas.
+export interface LoyaltyCampaignRecord {
+  id: string;
+  businessId: string;
+  visitsRequired: number;
+  rewardType: string;
+  rewardPercent: number | null;
+  active: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+// Lealtad v1 — una fila por recompensa usada (auditoría mínima y
+// reinicio del progreso: las visitas se cuentan desde la última).
+export interface LoyaltyRedemptionRecord {
+  id: string;
+  campaignId: string;
+  customerUserId: string;
+  appointmentId: string;
+  rewardType: string;
+  amountDiscounted: number; // MXN que se descontó del anticipo
+  createdAt: string;
 }
 
 export interface AppointmentStore {
@@ -139,8 +171,21 @@ export interface AppointmentStore {
   // no hay freeBusy que consultar).
   listAppointmentsByBusiness(businessId: string): Promise<AppointmentRecord[]>;
   // Auth Fase 1: upsert por googleSub (la identidad es el sub, no el email).
-  upsertUserByGoogleSub(u: Omit<UserRecord, "id" | "createdAt" | "updatedAt">): Promise<UserRecord>;
+  upsertUserByGoogleSub(u: Omit<UserRecord, "id" | "createdAt" | "updatedAt" | "phone">): Promise<UserRecord>;
   getUserById(id: string): Promise<UserRecord | undefined>;
+  // Lealtad v1: completar el perfil del cliente tras el primer login
+  // (nombre y teléfono). El teléfono nunca se pisa en el upsert de Google.
+  updateUser(id: string, patch: Partial<Pick<UserRecord, "name" | "phone">>): Promise<UserRecord | undefined>;
+  // Lealtad v1: una campaña por negocio (upsert por businessId).
+  getCampaign(businessId: string): Promise<LoyaltyCampaignRecord | undefined>;
+  saveCampaign(c: Omit<LoyaltyCampaignRecord, "id" | "createdAt" | "updatedAt"> & { id?: string }): Promise<LoyaltyCampaignRecord>;
+  // Citas de un cliente (historial y progreso de lealtad). businessId
+  // opcional: sin él, todas sus citas.
+  listAppointmentsByCustomer(customerUserId: string, businessId?: string): Promise<AppointmentRecord[]>;
+  // Recompensas usadas por un cliente (para derivar el progreso).
+  listRedemptions(customerUserId: string, businessId?: string): Promise<LoyaltyRedemptionRecord[]>;
+  getRedemptionByAppointmentId(appointmentId: string): Promise<LoyaltyRedemptionRecord | undefined>;
+  createRedemption(r: Omit<LoyaltyRedemptionRecord, "id" | "createdAt"> & { id?: string }): Promise<LoyaltyRedemptionRecord>;
   createSession(s: Omit<SessionRecord, "id" | "createdAt">): Promise<SessionRecord>;
   getSessionByTokenHash(tokenHash: string): Promise<SessionRecord | undefined>;
   updateSession(id: string, patch: Partial<SessionRecord>): Promise<SessionRecord | undefined>;
@@ -156,6 +201,10 @@ export function createMemoryStore(): AppointmentStore {
   const sessions = new Map<string, SessionRecord>();
   // Cuenta de pagos Pey por negocio (1:1, clave = businessId).
   const bankAccounts = new Map<string, PeyBankAccountRecord>();
+  // Lealtad v1: una campaña por negocio (clave = businessId) y las
+  // recompensas usadas (clave = id).
+  const campaigns = new Map<string, LoyaltyCampaignRecord>();
+  const redemptions = new Map<string, LoyaltyRedemptionRecord>();
   // Pey exige numRef numérico de hasta 7 dígitos: secuencial por cita.
   let nextNumRef = 1000000;
 
@@ -183,6 +232,19 @@ export function createMemoryStore(): AppointmentStore {
     depositAmount: Number(process.env.DEMO_DEPOSIT_MXN ?? 50),
   };
   services.set(service.id, service);
+  // Campaña demo (decisión de Axel 2026-11-30): 10% de descuento en el
+  // anticipo tras 3 visitas confirmadas. En Prisma la crea el seed.
+  const demoCampaign: LoyaltyCampaignRecord = {
+    id: "cmp-barberia-demo",
+    businessId: business.id,
+    visitsRequired: 3,
+    rewardType: "deposit_percent",
+    rewardPercent: 10,
+    active: true,
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+  };
+  campaigns.set(business.id, demoCampaign);
 
   return {
     getBusinessBySlug: async (slug) =>
@@ -204,6 +266,15 @@ export function createMemoryStore(): AppointmentStore {
         if (s.businessId === id) services.delete(s.id);
       }
       bankAccounts.delete(id);
+      // Redenciones de la campaña de este negocio (el mapa de campañas
+      // va por businessId: hay que leerla antes de borrarla).
+      const campaign = campaigns.get(id);
+      if (campaign) {
+        for (const r of [...redemptions.values()]) {
+          if (r.campaignId === campaign.id) redemptions.delete(r.id);
+        }
+      }
+      campaigns.delete(id);
       businesses.delete(id);
     },
     getBankAccount: async (businessId) => bankAccounts.get(businessId),
@@ -236,16 +307,63 @@ export function createMemoryStore(): AppointmentStore {
       const existing = [...users.values()].find((x) => x.googleSub === u.googleSub);
       if (existing) {
         // El email puede cambiar en Google; el sub no. Se actualiza el
-        // perfil, nunca se crea un segundo usuario.
+        // perfil, nunca se crea un segundo usuario. El teléfono NO se
+        // pisa: lo pone el cliente tras el primer login (lealtad v1).
         const next = { ...existing, email: u.email, name: u.name, avatarUrl: u.avatarUrl, updatedAt: now };
         users.set(next.id, next);
         return next;
       }
-      const rec: UserRecord = { ...u, id: crypto.randomUUID(), createdAt: now, updatedAt: now };
+      const rec: UserRecord = { ...u, phone: null, id: crypto.randomUUID(), createdAt: now, updatedAt: now };
       users.set(rec.id, rec);
       return rec;
     },
     getUserById: async (id) => users.get(id),
+    updateUser: async (id, patch) => {
+      const rec = users.get(id);
+      if (!rec) return undefined;
+      const next = { ...rec, ...patch, updatedAt: new Date().toISOString() };
+      users.set(id, next);
+      return next;
+    },
+    getCampaign: async (businessId) => campaigns.get(businessId),
+    saveCampaign: async (c) => {
+      const now = new Date().toISOString();
+      const existing = campaigns.get(c.businessId);
+      const rec: LoyaltyCampaignRecord = {
+        ...c,
+        id: c.id ?? existing?.id ?? crypto.randomUUID(),
+        createdAt: existing?.createdAt ?? now,
+        updatedAt: now,
+      };
+      campaigns.set(c.businessId, rec);
+      return rec;
+    },
+    listAppointmentsByCustomer: async (customerUserId, businessId) =>
+      [...appointments.values()]
+        .filter((a) => a.customerUserId === customerUserId && (!businessId || a.businessId === businessId))
+        .sort((a, b) => a.createdAt.localeCompare(b.createdAt)),
+    listRedemptions: async (customerUserId, businessId) => {
+      const list = [...redemptions.values()].filter((r) => r.customerUserId === customerUserId);
+      if (!businessId) return list.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+      // La redención no guarda businessId: se filtra por su campaña.
+      return list
+        .filter((r) => {
+          const campaign = [...campaigns.values()].find((c) => c.id === r.campaignId);
+          return campaign?.businessId === businessId;
+        })
+        .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+    },
+    getRedemptionByAppointmentId: async (appointmentId) =>
+      [...redemptions.values()].find((r) => r.appointmentId === appointmentId),
+    createRedemption: async (r) => {
+      const rec: LoyaltyRedemptionRecord = {
+        ...r,
+        id: r.id ?? crypto.randomUUID(),
+        createdAt: new Date().toISOString(),
+      };
+      redemptions.set(rec.id, rec);
+      return rec;
+    },
     createSession: async (s) => {
       const rec: SessionRecord = { ...s, id: crypto.randomUUID(), createdAt: new Date().toISOString() };
       sessions.set(rec.id, rec);
