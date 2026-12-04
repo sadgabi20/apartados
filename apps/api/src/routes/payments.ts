@@ -19,22 +19,44 @@
 // QR sale por el monto con descuento (la respuesta trae `reward`) y el
 // descuento queda guardado en la cita para que el webhook registre la
 // redemption al confirmar.
+//
+// Citas reclamables: si el que paga trae sesión de cliente y la cita
+// aún no tiene cuenta, se vincula aquí (mismo efecto que el botón de
+// reclamo de /confirmar, sin pedir el teléfono de nuevo: el link de la
+// cita ya es la credencial que autoriza pagarla). No se roba una cita
+// ya reclamada por otro, y el dueño del negocio no se vincula como
+// cliente de su propio negocio.
 import type { FastifyInstance } from "fastify";
 import { createPeyQr, extractQrPayload, PeyTimeoutError } from "@apartados/pey";
 import { createChargeSchema } from "@apartados/shared";
 import { getApplicableReward } from "../services/loyalty";
+import { resolveOptionalAuth } from "../middleware/auth";
 import type { AppointmentStore } from "../store";
 
 export function paymentRoutes(app: FastifyInstance, store: AppointmentStore) {
-  app.post("/payments", async (req, reply) => {
+  app.post("/payments", { preHandler: resolveOptionalAuth(store) }, async (req, reply) => {
     const body = req.body as { appointmentId?: string; amount?: number };
     if (!body?.appointmentId) {
       return reply.status(400).send({ error: "appointmentId requerido" });
     }
-    const appointment = await store.getAppointment(body.appointmentId);
+    let appointment = await store.getAppointment(body.appointmentId);
     if (!appointment) return reply.status(404).send({ error: "Cita no encontrada" });
     if (appointment.status !== "hold") {
       return reply.status(409).send({ error: `La cita está ${appointment.status}, no en espera` });
+    }
+    // Reclamo al confirmar: el cliente pagó con sesión y la cita era
+    // manual (sin cuenta). Se vincula antes de generar el QR para que
+    // la cita ya quede en su historial aunque el QR falle y reintente.
+    // Va antes del descuento: una cita recién vinculada ya puede tener
+    // recompensa aplicable.
+    if (req.user && !appointment.customerUserId) {
+      const business = await store.getBusiness(appointment.businessId);
+      if (!business || business.ownerId !== req.user.id) {
+        const linked = await store.updateAppointment(appointment.id, {
+          customerUserId: req.user.id,
+        });
+        if (linked) appointment = linked;
+      }
     }
     // Recompensa de lealtad: solo si el monto no viene explícito y la
     // cita es de un cliente con recompensa aplicable. El monto explícito

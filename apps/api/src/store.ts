@@ -82,7 +82,10 @@ export interface AppointmentRecord {
   transactionId: string | null;
   customerName: string;
   customerPhone: string;
-  // Lealtad v1: cuenta del cliente que reservó (null = cita sin cuenta).
+  // Lealtad v1 / citas reclamables: cuenta del cliente dueño de la cita
+  // (id interno de User): null = cita sin cuenta (flujo manual por
+  // WhatsApp o reserva anónima). Se vincula con POST
+  // /appointments/:id/claim o al pagar con sesión.
   customerUserId: string | null;
   // MXN descontados por recompensa en esta cita (lo pone POST /payments;
   // el webhook lo usa para registrar la redemption al confirmar).
@@ -389,6 +392,7 @@ export function createMemoryStore(): AppointmentStore {
     createAppointment: async (a) => {
       const rec: AppointmentRecord = {
         ...a,
+        customerUserId: a.customerUserId ?? null,
         id: a.id ?? crypto.randomUUID(),
         numRef: a.numRef ?? String(++nextNumRef),
         createdAt: new Date().toISOString(),

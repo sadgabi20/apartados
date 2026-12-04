@@ -62,9 +62,10 @@ export async function createHold(input: {
   startAt: string; // ISO
   customerName: string;
   customerPhone: string;
-  // Lealtad v1: cuenta del cliente que reservó (null = cita sin cuenta).
-  // Solo se pone cuando la reserva la hace el propio cliente logueado;
-  // la cita manual del negocio nunca lo lleva.
+  // Lealtad v1 / citas reclamables: cuenta del cliente que reservó
+  // (null = cita sin cuenta). Solo se pone cuando la reserva la hace
+  // el propio cliente logueado; la cita manual del negocio nunca lo
+  // lleva: esa cita se reclama después en /confirmar.
   customerUserId?: string | null;
   holdMinutes?: number;
 }): Promise<AppointmentRecord> {
