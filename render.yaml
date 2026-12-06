@@ -30,3 +30,43 @@ services:
         sync: false
       - key: DATABASE_URL
         sync: false
+  # Entorno beta (apartados:beta) — ver docs/entorno-beta.md.
+  # Mismo código que prod, otra base de datos y otro dominio.
+  # Tras crear el servicio, en el dashboard de Render pon su rama en
+  # `beta` (Settings > Build & Deploy > Branch): así cada push a beta
+  # despliega aquí y prod sigue desplegando desde main.
+  - type: web
+    name: apartados-api-beta
+    runtime: node
+    region: oregon
+    plan: free
+    buildCommand: pnpm install --frozen-lockfile
+    startCommand: pnpm --filter @apartados/api start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: WEB_URL
+        value: https://beta.apartados.app
+      - key: CORS_ORIGINS
+        value: https://beta.apartados.app
+      - key: PEY_API_KEY
+        sync: false
+      - key: PEY_WEBHOOK_SECRET
+        sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: GOOGLE_REDIRECT_URI
+        sync: false
+      - key: AUTH_GOOGLE_REDIRECT_URI
+        sync: false
+      - key: OAUTH_STATE_SECRET
+        sync: false
+      - key: GOOGLE_TOKEN_ENCRYPTION_KEY
+        sync: false
+      - key: DEMO_OWNER_GOOGLE_SUB
+        sync: false
+      - key: DATABASE_URL
+        sync: false
