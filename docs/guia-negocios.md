@@ -1,0 +1,129 @@
+# Guía para negocios — Apartados
+
+> Para el dueño del negocio, sin tecnicismos. Si algo aquí te suena raro,
+> los detalles técnicos están en los demás docs: el flujo de reserva en
+> [`flujo-reserva.md`](flujo-reserva.md), los pagos en
+> [`pagos-pey-codi.md`](pagos-pey-codi.md), el calendario en
+> [`google-calendar.md`](google-calendar.md) y la lealtad en
+> [`clientes-lealtad.md`](clientes-lealtad.md).
+
+## 1. Crear un negocio
+
+En `/onboarding`, con tu cuenta de Google. Son 3 pasos:
+
+1. **Datos del negocio**: nombre y slug. El slug es la parte de la
+   dirección web de tu negocio (`apartados.app/b/<slug>`): solo
+   minúsculas, números y guiones, y no se puede cambiar después porque
+   rompería los links que ya compartiste.
+2. **Servicio**: nombre (p. ej. "Corte + barba"), duración en minutos
+   (entre 15 y 480) y anticipo en pesos (el monto del QR de CoDi).
+3. **Visibilidad**: ¿tu agenda es pública o privada? Se pregunta siempre,
+   sin default. Pública: cualquiera puede reservar desde tu página.
+   Privada: solo tú apartas horas y mandas el link por WhatsApp (ver §2).
+
+Hay un paso opcional más: registrar tu cuenta de pagos (ver §5). Puedes
+saltarlo y hacerlo después desde `/negocio/[slug]`.
+
+## 2. Agenda pública o privada
+
+El interruptor está en `/negocio/[slug]`. Cambia en el momento, sin
+esperar nada.
+
+| | Pública | Privada |
+| --- | --- | --- |
+| Quién reserva | Cualquier visitante en `/b/[slug]` | Solo tú, desde `/negocio/[slug]` |
+| Qué ve el visitante | Los huecos libres y el botón de reservar | Un aviso de agenda privada y tu contacto |
+| Para qué sirve | Autoservicio: te llegan citas solas | Control total: tú decides a quién le apartas hora |
+
+Si el interruptor no responde, el error aparece junto al botón (antes no
+se veía). Si dice que no tienes permiso, casi seguro es que el negocio
+todavía no tiene dueño asignado: entra con Google y vuelve a intentar.
+
+## 3. Citas manuales por WhatsApp
+
+En `/negocio/[slug]`, sección "Apartar cita": elige la fecha y el hueco,
+pon el nombre y el teléfono del cliente, y aparta. La hora queda
+**apartada 60 minutos** (la reserva del cliente desde la web dura 10).
+
+Al apartar, la página te da el link `/confirmar/[id]`: mándaselo al
+cliente por WhatsApp. Ahí el cliente ve su cita y toca pagar para que se
+genere el QR de CoDi (el QR expira en 10 minutos, así que no se genera
+antes: se genera cuando el cliente abre el link y toca pagar).
+
+La cita manual nace sin cuenta: el cliente la puede guardar en su cuenta
+desde `/confirmar` entrando con Google, o queda vinculada sola cuando paga
+con sesión. Sin reclamar, el pago funciona exactamente igual.
+
+## 4. Conectar Google Calendar
+
+Tu calendario de Google sigue siendo tu agenda de siempre: Apartados lee
+ahí tus huecos libres y escribe ahí las citas. El botón "Conectar Google
+Calendar" está en `/negocio/[slug]`.
+
+- Al conectar, Google te pide permiso solo para ver tu disponibilidad y
+  crear eventos de citas. Nada más.
+- **"Conectado ✓"** significa que Apartados guardó tu conexión. Si el
+  permiso caduca (pasa a los 7 días si no se publica la app en Google),
+  la página te pedirá reconectar: con reconectar basta, y te da otros 7
+  días.
+- Sin calendario conectado, Apartados solo usa las citas que ya tiene
+  guardadas para no ofrecer huecos ocupados. Con calendario, los huecos
+  salen de tu agenda real.
+
+## 5. Cuenta de pagos (para cobrar el anticipo)
+
+En `/negocio/[slug]`, sección "Cuenta de pagos". Registras tu CLABE una
+vez: alias para identificarla, nombre legal del titular, CLABE de 18
+dígitos, si eres persona física o moral, y RFC opcional. Apartados valida
+la CLABE antes de mandarla y **nunca la guarda completa**: solo se quedan
+los últimos 4 dígitos para mostrarte cuál es.
+
+Estados:
+
+| Estado | Qué significa |
+| --- | --- |
+| En validación | Pey la está validando con Banxico; todavía no recibe pagos |
+| Activa | Los anticipos caen directo en tu cuenta |
+| Error | El registro fue rechazado (la página muestra el motivo) |
+
+Mientras tu cuenta no está activa, los anticipos caen en la cuenta de
+Apartados y el dashboard lo marca como pendiente: conviene registrar la
+CLABE cuanto antes. No hay un plazo oficial de validación: la página dice
+"en validación con Banxico" sin número de días.
+
+## 6. Editar y eliminar
+
+- **Editar el nombre** del negocio: en `/negocio/[slug]`, sección "Datos
+  del negocio". El slug no se puede cambiar: rompería tus links.
+- **Eliminar el negocio**: en la zona de peligro de la misma página, en
+  dos pasos (botón → "¿Seguro?" → se borra). Borra servicios, citas y
+  pagos, la conexión de Google, la cuenta de pagos y la campaña de
+  fidelidad, y borra los eventos de Google de las citas (si Google
+  falla, el negocio se borra igual). **No se puede deshacer.** La cuenta
+  en Pey queda registrada allá (no hay baja en Pey), pero ya no se puede
+  crear ningún QR con ella porque el negocio no existe.
+
+## 7. Fidelidad: premia a quien vuelve
+
+En `/negocio/[slug]`, sección "Fidelidad". Creas **una campaña activa**:
+cuántas visitas confirmadas hacen falta y qué % de descuento sobre el
+anticipo se lleva el cliente (de 1 a 20 visitas, de 1 a 90%).
+
+- El descuento se aplica solo en el anticipo, automático al pagar: con
+  10% tras 3 visitas, un anticipo de $50 sale en $45.
+- **El descuento lo absorbes tú como negocio**, salvo que Apartados mismo
+  haga una promoción.
+- Cuando el cliente usa su recompensa, su progreso vuelve a cero y empieza
+  de nuevo.
+- El cliente ve su tarjeta en `/cliente`: visitas, cuánto le falta y su
+  historial. Solo ve los negocios donde ya tiene citas.
+
+## 8. Qué ve el cliente
+
+- **`/b/[slug]`**: tu página de reserva. Elige el servicio, el hueco, pone
+  nombre y teléfono, confirma y paga el QR de CoDi. Tienes 10 minutos
+  para pagar; si no paga, la hora se libera sola.
+- **`/confirmar/[id]`**: el link que le mandas por WhatsApp. Ahí paga,
+  guarda la cita en su cuenta si quiere, y ve la confirmación.
+- **`/cliente`**: su tarjeta de lealtad (entra con Google): visitas,
+  progreso, recompensas e historial, con re-reserva en un toque.
