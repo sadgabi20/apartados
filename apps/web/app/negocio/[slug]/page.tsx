@@ -13,10 +13,12 @@ import { useParams, useRouter, useSearchParams } from "next/navigation";
 import BankAccountSection from "../../../components/bank-account-section";
 import LoyaltySection from "../../../components/loyalty-section";
 import OwnerNav from "../../../components/owner-nav";
+import PhoneField from "../../../components/phone-field";
 import PageShell from "../../../components/landing/PageShell";
 import styles from "../../../components/landing/secondary.module.css";
 import { apiErrorMessage } from "../../../lib/api-error";
 import { formatCitaFecha } from "../../../lib/format-fecha";
+import { DEFAULT_PHONE_CODE, phoneError, toInternational } from "../../../lib/phone";
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001";
 
@@ -57,6 +59,7 @@ function BusinessPageContent() {
   const [slots, setSlots] = useState<string[]>([]);
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
+  const [phoneCode, setPhoneCode] = useState(DEFAULT_PHONE_CODE);
   const [appointment, setAppointment] = useState<Appointment | null>(null);
   const [error, setError] = useState("");
   // Error y carga solo del toggle de visibilidad: el error general vive en
@@ -226,8 +229,13 @@ function BusinessPageContent() {
   async function createManual(startAt: string) {
     setError("");
     setCopied(false);
-    if (!business || !service || !name || !phone) {
+    if (!business || !service || !name) {
       setError("Escribe el nombre y teléfono del cliente antes de elegir hora.");
+      return;
+    }
+    const telError = phoneError(phoneCode, phone);
+    if (telError) {
+      setError(telError);
       return;
     }
     const res = await fetch(`${API}/bookings`, {
@@ -239,7 +247,7 @@ function BusinessPageContent() {
         serviceId: service.id,
         startAt,
         customerName: name,
-        customerPhone: phone,
+        customerPhone: toInternational(phoneCode, phone),
         source: "business",
       }),
     });
@@ -257,7 +265,8 @@ function BusinessPageContent() {
   const waText = appointment && service && business
     ? `Hola ${name}, te aparto tu cita en ${business.name}: ${service.name}, ${appointment.startAt.slice(0, 10)} a las ${appointment.startAt.slice(11, 16)}. Confirma y paga tu anticipo de $${appointment.depositAmount} MXN aquí: ${confirmUrl}`
     : "";
-  const waUrl = `https://wa.me/${phone.replace(/\D/g, "")}?text=${encodeURIComponent(waText)}`;
+  // wa.me pide el número con código de país, sin el +.
+  const waUrl = `https://wa.me/${toInternational(phoneCode, phone).replace(/\D/g, "")}?text=${encodeURIComponent(waText)}`;
 
   return (
     <PageShell showNav={false}>
@@ -373,15 +382,15 @@ function BusinessPageContent() {
                 onChange={(e) => setName(e.target.value)}
               />
             </label>
-            <label className={styles.field}>
-              Teléfono del cliente
-              <input
-                className={styles.input}
-                placeholder="Teléfono del cliente"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-              />
-            </label>
+            <PhoneField
+              label="Teléfono del cliente"
+              code={phoneCode}
+              national={phone}
+              onChange={(code, national) => {
+                setPhoneCode(code);
+                setPhone(national);
+              }}
+            />
           </div>
           {error && <p className={styles.error}>{error}</p>}
           <div className={styles.slotGrid}>

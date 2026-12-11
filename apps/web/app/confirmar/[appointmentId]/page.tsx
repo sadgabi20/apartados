@@ -10,11 +10,13 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
+import PhoneField from "../../../components/phone-field";
 import QrCodeImage from "../../../components/qr-code";
 import PageShell from "../../../components/landing/PageShell";
 import styles from "../../../components/landing/secondary.module.css";
 import { apiErrorMessage } from "../../../lib/api-error";
 import { formatCitaFecha } from "../../../lib/format-fecha";
+import { DEFAULT_PHONE_CODE, phoneError, toInternational } from "../../../lib/phone";
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001";
 
@@ -66,6 +68,7 @@ export default function ConfirmPage() {
   // la cita en su cuenta. 401 = sin sesión, no es error.
   const [meId, setMeId] = useState<string | null>(null);
   const [claimPhone, setClaimPhone] = useState("");
+  const [claimPhoneCode, setClaimPhoneCode] = useState(DEFAULT_PHONE_CODE);
   const [claimLoading, setClaimLoading] = useState(false);
   const [claimError, setClaimError] = useState("");
   const [claimDone, setClaimDone] = useState(false);
@@ -161,6 +164,11 @@ export default function ConfirmPage() {
   // reclamo, el pago sigue igual.
   async function claim() {
     if (!appointment) return;
+    const telError = phoneError(claimPhoneCode, claimPhone);
+    if (telError) {
+      setClaimError(telError);
+      return;
+    }
     setClaimError("");
     setClaimLoading(true);
     try {
@@ -168,7 +176,8 @@ export default function ConfirmPage() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
-        body: JSON.stringify({ phone: claimPhone }),
+        // Formato internacional; la API compara los últimos 10 dígitos.
+        body: JSON.stringify({ phone: toInternational(claimPhoneCode, claimPhone) }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -252,16 +261,15 @@ export default function ConfirmPage() {
               ) : meId ? (
                 <>
                   <p>¿Es tu cita? Guárdala en tu cuenta para verla en tu historial.</p>
-                  <label className={styles.field}>
-                    Tu teléfono
-                    <input
-                      className={styles.input}
-                      type="tel"
-                      placeholder="Tu teléfono"
-                      value={claimPhone}
-                      onChange={(e) => setClaimPhone(e.target.value)}
-                    />
-                  </label>
+                  <PhoneField
+                    label="Tu teléfono"
+                    code={claimPhoneCode}
+                    national={claimPhone}
+                    onChange={(code, national) => {
+                      setClaimPhoneCode(code);
+                      setClaimPhone(national);
+                    }}
+                  />
                   <div className={styles.btnRow}>
                     <button
                       className={`${styles.btn} ${styles.btnSecondary}`}
