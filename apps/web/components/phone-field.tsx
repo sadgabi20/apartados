@@ -2,14 +2,16 @@
 // México (+52) por defecto, solo dígitos en el número nacional y
 // tope de longitud según el país. La validación y el formato
 // internacional viven en lib/phone.ts; este componente solo captura.
-// Se usa en la reserva pública (/b/[slug]) y en el registro de
-// cliente (/cliente).
+// Se usa en la reserva pública (/b/[slug]), en el registro de
+// cliente (/cliente), en la cita manual del negocio (/negocio/[slug])
+// y al reclamar una cita (/confirmar/[appointmentId]).
 "use client";
 
 import {
   PHONE_COUNTRIES,
   maxNationalDigits,
   phoneCountry,
+  phoneCountryLabel,
 } from "../lib/phone";
 import styles from "./landing/secondary.module.css";
 
@@ -47,8 +49,8 @@ export default function PhoneField({
           }}
         >
           {PHONE_COUNTRIES.map((c) => (
-            <option key={c.code} value={c.code}>
-              {c.country} {c.code}
+            <option key={c.code} value={c.code} title={c.country}>
+              {phoneCountryLabel(c)}
             </option>
           ))}
         </select>

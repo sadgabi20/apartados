@@ -324,16 +324,19 @@ select.input {
 }
 
 /* Teléfono con código de país (issue #45): selector + número en una
-   fila. El selector toma su ancho natural y el número el resto. */
+   fila. El selector es compacto (🇲🇽 MX +52 y la flecha) y el número
+   se queda con el resto del espacio. */
 .phoneRow {
   display: flex;
   gap: 8px;
 }
 
 .phoneCode {
-  flex: 0 1 auto;
-  width: auto;
-  max-width: 55%;
+  flex: 0 0 auto;
+  width: fit-content;
+  max-width: 100%;
+  padding-left: 10px;
+  padding-right: 6px;
 }
 
 .phoneNumber {
