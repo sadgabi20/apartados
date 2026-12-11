@@ -8,8 +8,6 @@
 export interface PhoneCountry {
   /** Código de marcación internacional, con + (p. ej. "+52"). */
   code: string;
-  /** Siglas ISO del país (p. ej. "MX"), para la etiqueta compacta. */
-  iso: string;
   /** Bandera emoji del país. */
   flag: string;
   country: string;
@@ -18,28 +16,30 @@ export interface PhoneCountry {
 }
 
 export const PHONE_COUNTRIES: PhoneCountry[] = [
-  { code: "+52", iso: "MX", flag: "🇲🇽", country: "México", digits: 10 },
-  { code: "+1", iso: "US", flag: "🇺🇸", country: "Estados Unidos / Canadá", digits: 10 },
-  { code: "+57", iso: "CO", flag: "🇨🇴", country: "Colombia", digits: 10 },
-  { code: "+54", iso: "AR", flag: "🇦🇷", country: "Argentina", digits: 10 },
-  { code: "+56", iso: "CL", flag: "🇨🇱", country: "Chile", digits: 9 },
-  { code: "+51", iso: "PE", flag: "🇵🇪", country: "Perú", digits: 9 },
-  { code: "+593", iso: "EC", flag: "🇪🇨", country: "Ecuador", digits: 9 },
-  { code: "+502", iso: "GT", flag: "🇬🇹", country: "Guatemala", digits: 8 },
-  { code: "+503", iso: "SV", flag: "🇸🇻", country: "El Salvador", digits: 8 },
-  { code: "+504", iso: "HN", flag: "🇭🇳", country: "Honduras", digits: 8 },
-  { code: "+505", iso: "NI", flag: "🇳🇮", country: "Nicaragua", digits: 8 },
-  { code: "+506", iso: "CR", flag: "🇨🇷", country: "Costa Rica", digits: 8 },
-  { code: "+507", iso: "PA", flag: "🇵🇦", country: "Panamá", digits: 8 },
-  { code: "+34", iso: "ES", flag: "🇪🇸", country: "España", digits: 9 },
-  { code: "+55", iso: "BR", flag: "🇧🇷", country: "Brasil", digits: [10, 11] },
+  { code: "+52", flag: "🇲🇽", country: "México", digits: 10 },
+  { code: "+1", flag: "🇺🇸", country: "Estados Unidos / Canadá", digits: 10 },
+  { code: "+57", flag: "🇨🇴", country: "Colombia", digits: 10 },
+  { code: "+54", flag: "🇦🇷", country: "Argentina", digits: 10 },
+  { code: "+56", flag: "🇨🇱", country: "Chile", digits: 9 },
+  { code: "+51", flag: "🇵🇪", country: "Perú", digits: 9 },
+  { code: "+593", flag: "🇪🇨", country: "Ecuador", digits: 9 },
+  { code: "+502", flag: "🇬🇹", country: "Guatemala", digits: 8 },
+  { code: "+503", flag: "🇸🇻", country: "El Salvador", digits: 8 },
+  { code: "+504", flag: "🇭🇳", country: "Honduras", digits: 8 },
+  { code: "+505", flag: "🇳🇮", country: "Nicaragua", digits: 8 },
+  { code: "+506", flag: "🇨🇷", country: "Costa Rica", digits: 8 },
+  { code: "+507", flag: "🇵🇦", country: "Panamá", digits: 8 },
+  { code: "+34", flag: "🇪🇸", country: "España", digits: 9 },
+  { code: "+55", flag: "🇧🇷", country: "Brasil", digits: [10, 11] },
 ];
 
 export const DEFAULT_PHONE_CODE = "+52";
 
-/** Etiqueta compacta del selector: bandera, siglas y código (🇲🇽 MX +52). */
+/** Etiqueta compacta del selector: solo bandera y código (🇲🇽 +52).
+ *  Sin siglas: en desktop la bandera se renderiza como letras (MX),
+ *  así que agregarlas duplicaría (MX MX +52). */
 export function phoneCountryLabel(country: PhoneCountry): string {
-  return `${country.flag} ${country.iso} ${country.code}`;
+  return `${country.flag} ${country.code}`;
 }
 
 export function phoneCountry(code: string): PhoneCountry {

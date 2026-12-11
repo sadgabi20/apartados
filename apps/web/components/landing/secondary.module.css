@@ -324,7 +324,7 @@ select.input {
 }
 
 /* Teléfono con código de país (issue #45): selector + número en una
-   fila. El selector es compacto (🇲🇽 MX +52 y la flecha) y el número
+   fila. El selector es compacto (🇲🇽 +52 y la flecha) y el número
    se queda con el resto del espacio. */
 .phoneRow {
   display: flex;
