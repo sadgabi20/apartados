@@ -22,6 +22,20 @@ import { DEFAULT_PHONE_CODE, phoneError, toInternational } from "../../../lib/ph
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001";
 
+// Horario de servicio (issue #47): la API guarda minutos desde
+// medianoche; el formulario usa inputs de hora "HH:MM".
+function minutesToTime(minutes: number): string {
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+}
+function timeToMinutes(time: string): number | null {
+  const match = /^(\d{2}):(\d{2})$/.exec(time);
+  if (!match) return null;
+  return Number(match[1]) * 60 + Number(match[2]);
+}
+const SLOT_OPTIONS = [15, 20, 30, 45, 60, 90, 120];
+
 interface Service {
   id: string;
   name: string;
@@ -33,6 +47,10 @@ interface Business {
   slug: string;
   name: string;
   agendaVisibility: "public" | "private";
+  // Horario de servicio (issue #47): minutos desde medianoche.
+  openMinutes: number;
+  closeMinutes: number;
+  slotMinutes: number;
 }
 interface MeBusiness {
   slug: string;
@@ -73,6 +91,14 @@ function BusinessPageContent() {
   const [businessName, setBusinessName] = useState("");
   const [saveNameError, setSaveNameError] = useState("");
   const [saveNameBusy, setSaveNameBusy] = useState(false);
+  // Horario de servicio: apertura/cierre como "HH:MM" y periodo en
+  // minutos. Error, carga y confirmación junto al botón, como el resto.
+  const [openTime, setOpenTime] = useState("10:00");
+  const [closeTime, setCloseTime] = useState("18:00");
+  const [slotMinutes, setSlotMinutes] = useState(60);
+  const [scheduleError, setScheduleError] = useState("");
+  const [scheduleBusy, setScheduleBusy] = useState(false);
+  const [scheduleSaved, setScheduleSaved] = useState(false);
   // Eliminar: confirmación en dos pasos (botón → "¿Seguro?" → DELETE).
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleteError, setDeleteError] = useState("");
@@ -103,6 +129,9 @@ function BusinessPageContent() {
         if (d.business) {
           setBusiness(d.business);
           setBusinessName(d.business.name);
+          setOpenTime(minutesToTime(d.business.openMinutes ?? 600));
+          setCloseTime(minutesToTime(d.business.closeMinutes ?? 1080));
+          setSlotMinutes(d.business.slotMinutes ?? 60);
         }
         if (d.error) setError(apiErrorMessage(d, "No se pudo cargar el negocio."));
       })
@@ -194,6 +223,55 @@ function BusinessPageContent() {
       setSaveNameError("No se pudo contactar a la API, inténtalo de nuevo.");
     } finally {
       setSaveNameBusy(false);
+    }
+  }
+
+  async function saveSchedule() {
+    setScheduleError("");
+    setScheduleSaved(false);
+    const openMinutes = timeToMinutes(openTime);
+    const closeMinutes = timeToMinutes(closeTime);
+    if (openMinutes === null || closeMinutes === null) {
+      setScheduleError("Escribe la hora de apertura y la de cierre.");
+      return;
+    }
+    if (closeMinutes <= openMinutes) {
+      setScheduleError("La hora de cierre debe ser después de la de apertura.");
+      return;
+    }
+    if (slotMinutes > closeMinutes - openMinutes) {
+      setScheduleError("El periodo no puede ser más grande que todo el horario de servicio.");
+      return;
+    }
+    setScheduleBusy(true);
+    try {
+      const res = await fetch(`${API}/businesses/${slug}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ openMinutes, closeMinutes, slotMinutes }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        if (res.status === 401) {
+          router.replace(`/login?next=${encodeURIComponent(`/negocio/${slug}`)}`);
+          return;
+        }
+        if (res.status === 403) {
+          setScheduleError("Este negocio pertenece a otra cuenta. ¿Entraste con el Google correcto?");
+          return;
+        }
+        setScheduleError(apiErrorMessage(data, "No se pudo guardar el horario."));
+        return;
+      }
+      // setBusiness dispara el refetch de disponibilidad: los huecos de
+      // "Apartar cita para un cliente" ya salen con el horario nuevo.
+      setBusiness(data.business);
+      setScheduleSaved(true);
+    } catch {
+      setScheduleError("No se pudo contactar a la API, inténtalo de nuevo.");
+    } finally {
+      setScheduleBusy(false);
     }
   }
 
@@ -342,6 +420,77 @@ function BusinessPageContent() {
               </button>
             </p>
             {saveNameError && <p className={styles.error}>{saveNameError}</p>}
+          </section>
+        )}
+        {business && (
+          <section className={styles.card}>
+            <h2 className={styles.cardTitle}>Horario de servicio</h2>
+            <p className={styles.kv}>
+              Las citas se ofrecen cada periodo dentro de este horario, todos los días. Una cita
+              aparta los periodos que cubre su duración: un servicio de 40 min con periodos de 30
+              aparta dos periodos.
+            </p>
+            <div className={styles.fieldRow}>
+              <label className={styles.field}>
+                Apertura
+                <input
+                  className={styles.input}
+                  type="time"
+                  value={openTime}
+                  onChange={(e) => {
+                    setOpenTime(e.target.value);
+                    setScheduleSaved(false);
+                  }}
+                />
+              </label>
+              <label className={styles.field}>
+                Cierre
+                <input
+                  className={styles.input}
+                  type="time"
+                  value={closeTime}
+                  onChange={(e) => {
+                    setCloseTime(e.target.value);
+                    setScheduleSaved(false);
+                  }}
+                />
+              </label>
+              <label className={styles.field}>
+                Periodo
+                <select
+                  className={styles.input}
+                  value={slotMinutes}
+                  onChange={(e) => {
+                    setSlotMinutes(Number(e.target.value));
+                    setScheduleSaved(false);
+                  }}
+                >
+                  {SLOT_OPTIONS.map((min) => (
+                    <option key={min} value={min}>
+                      cada {min} min
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+            <p className={styles.btnRow}>
+              <button
+                className={styles.btn}
+                disabled={
+                  scheduleBusy ||
+                  (timeToMinutes(openTime) === business.openMinutes &&
+                    timeToMinutes(closeTime) === business.closeMinutes &&
+                    slotMinutes === business.slotMinutes)
+                }
+                onClick={saveSchedule}
+              >
+                {scheduleBusy ? "Guardando…" : "Guardar horario"}
+              </button>
+            </p>
+            {scheduleError && <p className={styles.error}>{scheduleError}</p>}
+            {scheduleSaved && (
+              <p className={`${styles.notice} ${styles.noticeOk}`}>Horario guardado ✓</p>
+            )}
           </section>
         )}
         {business && (
