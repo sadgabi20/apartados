@@ -1,15 +1,20 @@
-# Apartados API en Render (plan gratis).
+# Apartados API en Render (plan gratis): dos servicios, prod y beta.
 # Blueprint: en el dashboard de Render, New > Blueprint, conecta el repo
-# sadgabi20/apartados y Render crea el servicio con estos ajustes.
+# sadgabi20/apartados y Render crea los servicios con estos ajustes.
 # Guía paso a paso: docs/deploy-render.md
 # Los secretos (sync: false) los pide Render en el dashboard, nunca van
 # en este archivo ni en el repo.
+# Cada servicio lleva su rama fijada (`branch`): prod despliega de
+# `main` y beta de `beta`. Así el mismo archivo vive en ambas ramas y,
+# aunque el Blueprint se sincronice desde main, cada servicio sigue
+# desplegando de su rama. Ver docs/entorno-beta.md.
 services:
   - type: web
     name: apartados-api
     runtime: node
     region: oregon
     plan: free
+    branch: main
     buildCommand: pnpm install --frozen-lockfile
     startCommand: pnpm --filter @apartados/api start
     healthCheckPath: /health
@@ -27,6 +32,54 @@ services:
       - key: GOOGLE_CLIENT_SECRET
         sync: false
       - key: GOOGLE_REDIRECT_URI
+        sync: false
+      - key: AUTH_GOOGLE_REDIRECT_URI
+        sync: false
+      - key: OAUTH_STATE_SECRET
+        sync: false
+      - key: GOOGLE_TOKEN_ENCRYPTION_KEY
+        sync: false
+      - key: DEMO_OWNER_GOOGLE_SUB
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+  # Entorno beta (apartados:beta) — ver docs/entorno-beta.md.
+  # Mismo código que prod, otra base de datos y otro dominio.
+  # La rama va fijada aquí (`branch: beta`): cada push a beta
+  # despliega en este servicio y prod sigue desplegando desde main.
+  - type: web
+    name: apartados-api-beta
+    runtime: node
+    region: oregon
+    plan: free
+    branch: beta
+    buildCommand: pnpm install --frozen-lockfile
+    startCommand: pnpm --filter @apartados/api start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: WEB_URL
+        value: https://beta.apartados.app
+      - key: CORS_ORIGINS
+        value: https://beta.apartados.app
+      - key: PEY_API_KEY
+        sync: false
+      - key: PEY_WEBHOOK_SECRET
+        sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: GOOGLE_REDIRECT_URI
+        sync: false
+      - key: AUTH_GOOGLE_REDIRECT_URI
+        sync: false
+      - key: OAUTH_STATE_SECRET
+        sync: false
+      - key: GOOGLE_TOKEN_ENCRYPTION_KEY
+        sync: false
+      - key: DEMO_OWNER_GOOGLE_SUB
         sync: false
       - key: DATABASE_URL
         sync: false
