@@ -104,3 +104,29 @@ API con `DATABASE_URL` (si `DEMO_OWNER_GOOGLE_SUB` está puesto).
 4. Entrar con Google aterriza en `https://apartados.app/dashboard`
    (eso verifica `WEB_URL` en el dashboard, que no se puede comprobar
    desde fuera).
+
+## 7. Entorno beta
+
+Beta (`apartados:beta`) es una copia completa de Apartados para probar
+sin tocar producción: misma app, otra base de datos, otro dominio. Todo
+lo que se haga en beta (reservas, negocios, usuarios, campañas de
+lealtad) vive en su propio Supabase y no afecta a prod. **El demo del
+hackatón se presenta desde producción, no desde beta.**
+
+| Pieza | Dónde | Detalle |
+| --- | --- | --- |
+| Web beta | Vercel, proyecto `apartados` (el mismo de prod) | `https://beta.apartados.app`, dominio asignado a la rama `beta` |
+| API beta | Render, plan gratis, región Oregón, servicio `apartados-api-beta` | `https://apartados-api-beta.onrender.com`, salud en `/health` |
+| Base de datos beta | Supabase, proyecto NUEVO (separado de prod) | Conexión por session pooler (puerto 5432) |
+
+- La rama `beta` es la rama de despliegue de beta; `main` sigue siendo
+  producción. Un cambio llega a beta mergeando `main` en `beta`.
+- La web beta es un deploy Preview del proyecto `apartados` (no un
+  proyecto aparte): `NEXT_PUBLIC_API_URL` va en scope Preview con el
+  valor del API beta y en scope Production con el de prod.
+- La API beta en Render free también se duerme a los 15 min sin uso:
+  abrir `/health` antes de probar.
+
+El detalle completo (variables por entorno, checklist de puesta en
+marcha y qué no hacer en beta) está en
+[`entorno-beta.md`](entorno-beta.md).

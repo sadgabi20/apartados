@@ -1,11 +1,9 @@
 # Entorno beta (apartados:beta)
 
-> Estado: la infraestructura como código está en el repo (este doc,
-> `render.yaml` con el servicio `apartados-api-beta` y la sección beta de
-> `.env.example`). Faltan los pasos manuales del checklist de abajo:
-> proyecto Supabase nuevo, servicio en Render, proyecto en Vercel, DNS y
-> Google Cloud. La rama `beta` ya existe en GitHub (desde main `e53d456`);
-> su protección está pendiente de aplicar a mano (ver §5).
+> Estado: beta en vivo desde el 2026-12-08. Pasos 1–6 del checklist
+> (§5) completados; quedan pendientes el 7 (proteger la rama `beta`) y
+> el 8 (probar beta de punta a punta). La rama `beta` ya existe en
+> GitHub (desde main `e53d456`).
 
 ## 1. Qué es y para qué sirve
 
@@ -22,24 +20,38 @@ llevarlos a prod.
 
 | Pieza | Servicio | URL | Código |
 |---|---|---|---|
-| Web beta | Vercel, proyecto `apartados-beta` (nuevo, separado de `apartados`) | https://beta.apartados.app | rama `beta` |
+| Web beta | Vercel, proyecto `apartados` (el mismo de prod) | https://beta.apartados.app | rama `beta` (branch domain) |
 | API beta | Render, servicio `apartados-api-beta` (plan free, región oregon) | https://apartados-api-beta.onrender.com | rama `beta` |
 | Base de datos beta | Supabase, proyecto NUEVO (separado de prod) | session pooler, puerto 5432 | migraciones del repo |
 
-Por qué un proyecto Vercel separado y no solo un preview: los previews
-de los PRs ya existen y apuntan a prod; un proyecto aparte con su propia
-rama de producción (`beta`) y sus propias variables no se mezcla con eso
-ni con el proyecto de prod.
+La web beta vive en el mismo proyecto Vercel que prod, no en uno
+aparte: el dominio `beta.apartados.app` está asignado a la rama `beta`
+(branch domain) y el deploy de esa rama corre como Preview. La variable
+`NEXT_PUBLIC_API_URL` va en scope Preview con el valor del API beta y
+en scope Production con el del API de prod (ver §3). Los previews de los
+PRs también apuntan al API beta, lo cual es aceptable: la base de beta
+está aislada de prod.
 
 Cómo sabe la web beta a qué API hablar: las páginas leen
 `NEXT_PUBLIC_API_URL` (`apps/web/app/**/page.tsx`, por defecto
-`http://localhost:3001`). En el proyecto `apartados-beta` esa variable
-es `https://apartados-api-beta.onrender.com`. La API beta responde con
-CORS solo a `https://beta.apartados.app`.
+`http://localhost:3001`). En el proyecto `apartados`, esa variable es
+`https://apartados-api-beta.onrender.com` en scope Preview. La API beta
+responde con CORS solo a `https://beta.apartados.app`.
+
+Dos detalles de Vercel que ya mordieron:
+
+- La autenticación de Vercel (Deployment Protection) viene activa para
+  Preview: con ella, `beta.apartados.app` pide login. Hay que
+  desactivarla para Preview (Settings > Deployment Protection); prod no
+  se toca.
+- Las variables `NEXT_PUBLIC_*` se fijan en el build: un deploy
+  construido antes de poner la variable queda con el fallback
+  `http://localhost:3001` y hay que hacer Redeploy de la rama `beta`
+  para que tome la variable de Preview.
 
 ## 3. Qué variable vive dónde
 
-**Vercel (proyecto `apartados-beta`):**
+**Vercel (proyecto `apartados`, scope Preview):**
 
 | Variable | Valor en beta |
 |---|---|
@@ -77,14 +89,19 @@ CORS solo a `https://beta.apartados.app`.
 - `main` → producción (protegida: solo vía PR, Axel mergea).
 - `beta` → entorno beta (debe quedar protegida igual que `main`: solo vía
   PR, nada de push directo).
-- Flujo de un cambio: PR a `main` → merge → merge de `main` en `beta`
-  (vía PR a `beta`, porque está protegida) → push a `beta` → Render
-  auto-despliega la API beta y Vercel la web beta.
-- En Render, el servicio `apartados-api-beta` debe tener su rama en
-  `beta` (dashboard: Settings > Build & Deploy > Branch). En Vercel, el
-  proyecto `apartados-beta` debe tener su Production Branch en `beta`
-  (Settings > Git > Production Branch). Si no, beta desplegaría código
-  de `main` y no se sabría qué se está probando.
+- Flujo de un cambio (beta primero): PR a `beta` → merge → Render
+  auto-despliega la API beta y Vercel la web beta → probar en
+  https://beta.apartados.app → si pasa, merge de `beta` a `main` (vía
+  PR a `main`) para llevarlo a prod. Nada llega a prod sin pasar antes
+  por beta.
+- La infra es compartida: el mismo `render.yaml` vive en `main` y en
+  `beta`, con la rama fijada por servicio (`branch: main` en
+  `apartados-api`, `branch: beta` en `apartados-api-beta`). Aunque el
+  Blueprint se sincronice desde main, cada servicio sigue desplegando
+  de su rama. En Vercel, el dominio `beta.apartados.app` está asignado
+  a la rama `beta` en el proyecto `apartados` (Domains); el deploy de
+  esa rama corre como Preview. Si no, beta desplegaría código de
+  `main` y no se sabría qué se está probando.
 - La API beta en Render free también se duerme a los 15 min sin uso y
   tarda ~1 min en despertar, igual que prod: abrir `/health` antes de
   probar.
@@ -94,41 +111,51 @@ CORS solo a `https://beta.apartados.app`.
 En orden. El detalle con lo que hay que tener a mano está en
 `entorno-beta-checklist.md` (fuera del repo, en los archivos del goal).
 
-1. **Supabase: proyecto nuevo.** Crear un proyecto free (región
-   us-east-1), ir a Connect > Direct > Session pooler, copiar el string
-   y pasarlo como archivo (nunca en chat). Aplicar las migraciones del
-   repo contra ese proyecto:
-   `prisma migrate deploy --schema prisma/schema.prisma` desde
-   `packages/db` (sin el `--schema` Prisma no encuentra las migraciones).
-2. **Render: servicio `apartados-api-beta`.** New > Blueprint con el
-   repo (el `render.yaml` ya trae el servicio) o crearlo a mano en el
-   dashboard. Poner su rama en `beta` y cargar las variables de la
-   tabla de arriba. Verificar `https://apartados-api-beta.onrender.com/health`
-   → `{"ok":true}`.
-3. **Vercel: proyecto `apartados-beta`.** Proyecto nuevo con el mismo
-   repo, raíz `apps/web`, Production Branch `beta`, variable
-   `NEXT_PUBLIC_API_URL=https://apartados-api-beta.onrender.com`.
-   Agregar el dominio `beta.apartados.app`.
-4. **Namecheap: DNS.** Crear el registro CNAME `beta` apuntando al
-   destino que Vercel muestre al agregar el dominio.
-5. **Google Cloud: cliente "Apartados Web".** Agregar las redirect URIs
+1. **Supabase: proyecto nuevo. ✅ Hecho 2026-12-08.** Proyecto free
+   nuevo, región us-west-2 (no us-east-1), session pooler puerto 5432.
+   String pasado como archivo (nunca en chat). Migraciones aplicadas
+   con `prisma migrate deploy --schema prisma/schema.prisma` desde
+   `packages/db` (sin el `--schema` Prisma no encuentra las
+   migraciones); `migrate status` dice "Database schema is up to
+   date!".
+2. **Render: servicio `apartados-api-beta`. ✅ Hecho 2026-12-08.**
+   Servicio creado desde el `render.yaml`, con su rama en `beta` y las
+   variables de la tabla de arriba.
+   `https://apartados-api-beta.onrender.com/health` responde
+   `{"ok":true}`. Ojo: el `DATABASE_URL` crudo falló con Prisma P1013
+   (el `#` del password corta la URL); se arregló codificando en
+   porcentaje en Render: `#` → `%23` y `%` → `%25`.
+3. **Vercel: dominio en el proyecto `apartados`. ✅ Hecho 2026-12-08.**
+   Sin proyecto separado: `beta.apartados.app` asignado a la rama `beta`
+   (branch domain) en el proyecto `apartados`, variable
+   `NEXT_PUBLIC_API_URL=https://apartados-api-beta.onrender.com` en
+   scope Preview, y Vercel Authentication desactivada para Preview.
+   Verificado que los JS del deploy contienen la URL del API beta y no
+   el fallback `http://localhost:3001`.
+4. **Namecheap: DNS. ✅ Hecho 2026-12-08.** Registro CNAME `beta`
+   apuntando al destino que Vercel mostró al agregar el dominio; el
+   dominio ya resuelve y carga.
+5. **Google Cloud: cliente "Apartados Web". ✅ Hecho 2026-12-08.**
+   Redirect URIs
    `https://apartados-api-beta.onrender.com/auth/google/callback` y
-   `https://apartados-api-beta.onrender.com/google/callback`, el origen
-   JS `https://beta.apartados.app` y el dominio autorizado
+   `https://apartados-api-beta.onrender.com/google/callback`, origen JS
+   `https://beta.apartados.app` y dominio autorizado
    `beta.apartados.app`. Sin esto el login y la conexión de calendario
    fallan en beta.
-6. **Pey: credenciales de pruebas.** Usar las de pruebas (no las de
-   prod) y crear el secreto del webhook con la URL
+6. **Pey: credenciales de pruebas. ✅ Hecho 2026-12-08.** Llave de
+   pruebas (no la de prod) y secreto del webhook creado con la URL
    `https://apartados-api-beta.onrender.com/webhooks/pey` en
    portal.pey.mx > Desarrollador > API Keys > Apartados > Configuración.
-7. **GitHub: protección de la rama `beta`.** La rama ya existe (desde
-   main `e53d456`); la protección no se pudo aplicar con las herramientas
-   disponibles (el conector de GitHub no expone esa API). En
-   github.com/sadgabi20/apartados: Settings > Branches, replicar en
-   `beta` las mismas reglas que tiene `main` (solo cambios vía PR).
-8. **Probar beta de punta a punta.** Entrar a `beta.apartados.app`,
-   crear un negocio de prueba, reservar, y comprobar que nada de eso
-   aparece en prod.
+7. **GitHub: protección de la rama `beta`. ⏳ Pendiente.** La rama ya
+   existe (desde main `e53d456`); la protección no se pudo aplicar con
+   las herramientas disponibles (el conector de GitHub no expone esa
+   API). En github.com/sadgabi20/apartados: Settings > Branches,
+   replicar en `beta` las mismas reglas que tiene `main` (solo cambios
+   vía PR).
+8. **Probar beta de punta a punta. ⏳ Pendiente.** Entrar a
+   `beta.apartados.app`, crear un negocio de prueba, reservar, y
+   comprobar que nada de eso aparece en prod. La base de beta está
+   vacía: primero hay que crear el negocio.
 
 ## 6. Qué NO hacer en beta
 
