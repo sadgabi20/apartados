@@ -89,15 +89,19 @@ Dos detalles de Vercel que ya mordieron:
 - `main` → producción (protegida: solo vía PR, Axel mergea).
 - `beta` → entorno beta (debe quedar protegida igual que `main`: solo vía
   PR, nada de push directo).
-- Flujo de un cambio: PR a `main` → merge → merge de `main` en `beta`
-  (vía PR a `beta`, porque está protegida) → push a `beta` → Render
-  auto-despliega la API beta y Vercel la web beta.
-- En Render, el servicio `apartados-api-beta` debe tener su rama en
-  `beta` (dashboard: Settings > Build & Deploy > Branch). En Vercel, el
-  dominio `beta.apartados.app` está asignado a la rama `beta` en el
-  proyecto `apartados` (Domains); el deploy de esa rama corre como
-  Preview. Si no, beta desplegaría código de `main` y no se sabría qué
-  se está probando.
+- Flujo de un cambio (beta primero): PR a `beta` → merge → Render
+  auto-despliega la API beta y Vercel la web beta → probar en
+  https://beta.apartados.app → si pasa, merge de `beta` a `main` (vía
+  PR a `main`) para llevarlo a prod. Nada llega a prod sin pasar antes
+  por beta.
+- La infra es compartida: el mismo `render.yaml` vive en `main` y en
+  `beta`, con la rama fijada por servicio (`branch: main` en
+  `apartados-api`, `branch: beta` en `apartados-api-beta`). Aunque el
+  Blueprint se sincronice desde main, cada servicio sigue desplegando
+  de su rama. En Vercel, el dominio `beta.apartados.app` está asignado
+  a la rama `beta` en el proyecto `apartados` (Domains); el deploy de
+  esa rama corre como Preview. Si no, beta desplegaría código de
+  `main` y no se sabría qué se está probando.
 - La API beta en Render free también se duerme a los 15 min sin uso y
   tarda ~1 min en despertar, igual que prod: abrir `/health` antes de
   probar.
