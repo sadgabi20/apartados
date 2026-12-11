@@ -37,6 +37,8 @@ interface Business {
 interface MeBusiness {
   slug: string;
   calendarConnected: boolean;
+  // Sin cuenta de pagos activa no se pueden apartar citas (#46).
+  paymentAccountStatus: "none" | "pending" | "active" | "error";
 }
 interface Appointment {
   id: string;
@@ -79,6 +81,8 @@ function BusinessPageContent() {
   const [deleteBusy, setDeleteBusy] = useState(false);
   const [copied, setCopied] = useState(false);
   const [calendarConnected, setCalendarConnected] = useState<boolean | null>(null);
+  const [paymentAccountStatus, setPaymentAccountStatus] =
+    useState<MeBusiness["paymentAccountStatus"] | null>(null);
 
   // Auth Fase 1: sin sesión, a /login. La API es la que decide (401/403);
   // la web solo redirige. Los fetch con auth llevan credentials: "include"
@@ -90,7 +94,10 @@ function BusinessPageContent() {
       if (r.ok) {
         r.json().then((d) => {
           const mine = (d.businesses as MeBusiness[]).find((b) => b.slug === slug);
-          if (mine) setCalendarConnected(mine.calendarConnected);
+          if (mine) {
+            setCalendarConnected(mine.calendarConnected);
+            setPaymentAccountStatus(mine.paymentAccountStatus);
+          }
         }).catch(() => undefined);
       }
     });
@@ -123,6 +130,9 @@ function BusinessPageContent() {
         // "Conectado ✓" de /auth/me ya no es verdad: se muestra el link
         // para reconectar en vez de dejar el error genérico.
         if (d.code === "google_auth_expired") setCalendarConnected(false);
+        // Sin cuenta de pagos activa no hay huecos (#46): el aviso vive
+        // en la sección de apartar cita, no como error genérico.
+        if (d.code === "payment_account_not_configured") return;
         if (d.error) setError(apiErrorMessage(d, "No se pudo cargar la disponibilidad."));
       })
       .catch(() => setError("No se pudo contactar a la API (¿corre en :3001?)"));
@@ -345,7 +355,7 @@ function BusinessPageContent() {
           </section>
         )}
         {business && (
-          <section className={styles.card}>
+          <section className={styles.card} id="cuenta-pagos">
             <h2 className={styles.cardTitle}>Cuenta de pagos</h2>
             <BankAccountSection slug={slug} />
           </section>
@@ -358,6 +368,14 @@ function BusinessPageContent() {
         )}
         <section className={styles.card}>
           <h2 className={styles.cardTitle}>Apartar cita para un cliente</h2>
+          {paymentAccountStatus !== null && paymentAccountStatus !== "active" && (
+            <p className={styles.notice}>
+              {paymentAccountStatus === "pending"
+                ? "Tu cuenta de pagos está en validación con Banxico: podrás apartar citas cuando quede activa."
+                : "Configura tu cuenta de pagos antes de apartar citas: sin una cuenta activa el anticipo no tiene a dónde caer."}{" "}
+              <a href="#cuenta-pagos">Ir a cuenta de pagos</a>
+            </p>
+          )}
           {service && (
             <p>
               {service.name} · {service.durationMin} min · anticipo ${service.depositAmount} MXN
