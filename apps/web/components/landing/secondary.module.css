@@ -323,6 +323,24 @@ select.input {
   appearance: auto;
 }
 
+/* Teléfono con código de país (issue #45): selector + número en una
+   fila. El selector toma su ancho natural y el número el resto. */
+.phoneRow {
+  display: flex;
+  gap: 8px;
+}
+
+.phoneCode {
+  flex: 0 1 auto;
+  width: auto;
+  max-width: 55%;
+}
+
+.phoneNumber {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
 /* Botones (los <button> nativos de la app; los links CTA usan
    CtaButton de la landing). */
 .btn {
