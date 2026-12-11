@@ -8,9 +8,11 @@
 import { Suspense, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import PageShell from "../../components/landing/PageShell";
+import PhoneField from "../../components/phone-field";
 import styles from "../../components/landing/secondary.module.css";
 import { apiErrorMessage } from "../../lib/api-error";
 import { formatCitaFecha } from "../../lib/format-fecha";
+import { DEFAULT_PHONE_CODE, phoneError, toInternational } from "../../lib/phone";
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001";
 
@@ -52,8 +54,11 @@ function ClienteContent() {
   const [data, setData] = useState<ClienteData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  // Completar el perfil: solo nombre y teléfono (nada de foto).
+  // Completar el perfil: solo nombre y teléfono (nada de foto). El
+  // teléfono lleva código de país (issue #45): +52 por defecto y se
+  // guarda en formato internacional.
   const [name, setName] = useState("");
+  const [phoneCode, setPhoneCode] = useState(DEFAULT_PHONE_CODE);
   const [phone, setPhone] = useState("");
   const [saveError, setSaveError] = useState("");
   const [saving, setSaving] = useState(false);
@@ -88,8 +93,13 @@ function ClienteContent() {
 
   async function saveProfile() {
     setSaveError("");
-    if (!name.trim() || !phone.trim()) {
+    if (!name.trim()) {
       setSaveError("Escribe tu nombre y tu teléfono.");
+      return;
+    }
+    const telError = phoneError(phoneCode, phone);
+    if (telError) {
+      setSaveError(telError);
       return;
     }
     setSaving(true);
@@ -98,7 +108,10 @@ function ClienteContent() {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
-        body: JSON.stringify({ name: name.trim(), phone: phone.trim() }),
+        body: JSON.stringify({
+          name: name.trim(),
+          phone: toInternational(phoneCode, phone),
+        }),
       });
       const d = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -155,15 +168,14 @@ function ClienteContent() {
                 onChange={(e) => setName(e.target.value)}
               />
             </label>
-            <label className={styles.field}>
-              Tu teléfono
-              <input
-                className={styles.input}
-                placeholder="Tu teléfono"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-              />
-            </label>
+            <PhoneField
+              code={phoneCode}
+              national={phone}
+              onChange={(code, national) => {
+                setPhoneCode(code);
+                setPhone(national);
+              }}
+            />
             {saveError && <p className={styles.error}>{saveError}</p>}
             <p className={styles.btnRow}>
               <button className={styles.btn} disabled={saving} onClick={saveProfile}>

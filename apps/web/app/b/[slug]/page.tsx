@@ -13,9 +13,16 @@ import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import QrCodeImage from "../../../components/qr-code";
 import PageShell from "../../../components/landing/PageShell";
+import PhoneField from "../../../components/phone-field";
 import styles from "../../../components/landing/secondary.module.css";
 import { apiErrorMessage } from "../../../lib/api-error";
 import { formatCitaFecha } from "../../../lib/format-fecha";
+import {
+  DEFAULT_PHONE_CODE,
+  parseStoredPhone,
+  phoneError,
+  toInternational,
+} from "../../../lib/phone";
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001";
 
@@ -49,6 +56,9 @@ export default function BookingPage() {
   const [slots, setSlots] = useState<string[]>([]);
   const [google, setGoogle] = useState("");
   const [name, setName] = useState("");
+  // Teléfono con código de país (issue #45): +52 por defecto, el
+  // número nacional a 10 dígitos; se guarda en formato internacional.
+  const [phoneCode, setPhoneCode] = useState(DEFAULT_PHONE_CODE);
   const [phone, setPhone] = useState("");
   const [appointment, setAppointment] = useState<Appointment | null>(null);
   const [qrPayload, setQrPayload] = useState<string | null>(null);
@@ -80,7 +90,17 @@ export default function BookingPage() {
       .then((d) => {
         if (!d?.user) return;
         setName((prev) => prev || d.user.name || "");
-        setPhone((prev) => prev || d.user.phone || "");
+        if (d.user.phone) {
+          // El teléfono guardado puede venir en formato internacional
+          // (+52…) o en el formato libre de antes: se parte en código
+          // + número nacional para el selector. Solo si sigue vacío.
+          setPhone((prev) => {
+            if (prev) return prev;
+            const parsed = parseStoredPhone(d.user.phone);
+            setPhoneCode(parsed.code);
+            return parsed.national;
+          });
+        }
       })
       .catch(() => {});
   }, []);
@@ -166,8 +186,13 @@ export default function BookingPage() {
 
   async function reserve(startAt: string, testAmount?: number) {
     setError("");
-    if (!business || !service || !name || !phone) {
+    if (!business || !service || !name) {
       setError("Escribe tu nombre y teléfono antes de elegir hora.");
+      return;
+    }
+    const telError = phoneError(phoneCode, phone);
+    if (telError) {
+      setError(telError);
       return;
     }
     const bRes = await fetch(`${API}/bookings`, {
@@ -181,7 +206,7 @@ export default function BookingPage() {
         serviceId: service.id,
         startAt,
         customerName: name,
-        customerPhone: phone,
+        customerPhone: toInternational(phoneCode, phone),
         source: "customer",
       }),
     });
@@ -249,15 +274,14 @@ export default function BookingPage() {
                 onChange={(e) => setName(e.target.value)}
               />
             </label>
-            <label className={styles.field}>
-              Tu teléfono
-              <input
-                className={styles.input}
-                placeholder="Tu teléfono"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-              />
-            </label>
+            <PhoneField
+              code={phoneCode}
+              national={phone}
+              onChange={(code, national) => {
+                setPhoneCode(code);
+                setPhone(national);
+              }}
+            />
           </div>
           {error && <p className={styles.error}>{error}</p>}
           <div className={styles.slotGrid}>
