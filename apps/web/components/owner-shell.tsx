@@ -21,6 +21,29 @@ import styles from "./owner-shell.module.css";
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001";
 const COLLAPSED_KEY = "apartados:sidebar-colapsada";
 
+// Color del icono de negocio (riel colapsado): hash de 24 bits del slug
+// como color RGB, estable por negocio. El texto va claro u oscuro según
+// cuál contraste más contra ese fondo (razón de contraste WCAG), para
+// que la inicial se siga leyendo con cualquier color que salga.
+function businessAvatarColors(slug: string): { background: string; color: string } {
+  let hash = 0;
+  for (let i = 0; i < slug.length; i++) {
+    hash = (Math.imul(hash, 31) + slug.charCodeAt(i)) >>> 0;
+  }
+  const rgb = hash & 0xffffff;
+  const [r, g, b] = [(rgb >> 16) & 0xff, (rgb >> 8) & 0xff, rgb & 0xff];
+  const channel = (v: number) => {
+    const s = v / 255;
+    return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+  };
+  const luminance = 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
+  const contrast = (other: number) =>
+    (Math.max(luminance, other) + 0.05) / (Math.min(luminance, other) + 0.05);
+  // Luminancias de los candidatos: crema #fdfbf6 y café #402e2c.
+  const color = contrast(0.95) >= contrast(0.03) ? "#fdfbf6" : "#402e2c";
+  return { background: `rgb(${r}, ${g}, ${b})`, color };
+}
+
 // Iconos SVG inline, trazo simple en currentColor (sin librería nueva).
 function Icon({ d }: { d: ReactNode }) {
   return (
@@ -181,6 +204,7 @@ export default function OwnerShell({
 
   const slug = currentSlug ?? businesses[0]?.slug;
   const activeBusiness = businesses.find((b) => b.slug === slug);
+  const avatarColors = slug ? businessAvatarColors(slug) : undefined;
   const links = [
     {
       href: slug ? `/dashboard?slug=${slug}` : "/dashboard",
@@ -247,7 +271,8 @@ export default function OwnerShell({
               <span className={styles.brandText}>Apartados</span>
             </a>
             {/* Toggle de colapso dentro de la sidebar, pegado a la
-                derecha (solo desktop). */}
+                derecha (solo desktop). En el riel colapsado desaparece
+                y se revela al hover/focus sobre el logo, reemplazándolo. */}
             <button
               type="button"
               className={styles.toggleSidebar}
@@ -294,10 +319,19 @@ export default function OwnerShell({
                 </select>
               </label>
               {/* En el riel de iconos el selector se reduce a la inicial
-                  del negocio; al tocarla la sidebar se expande. */}
+                  del negocio, con fondo derivado del hash del slug; al
+                  tocarla la sidebar se expande. */}
               <button
                 type="button"
                 className={styles.switcherAvatar}
+                style={
+                  avatarColors
+                    ? {
+                        backgroundColor: avatarColors.background,
+                        color: avatarColors.color,
+                      }
+                    : undefined
+                }
                 onClick={() => setCollapsed(false)}
                 title={activeBusiness ? `Negocio: ${activeBusiness.name}` : "Negocio"}
                 aria-label={
