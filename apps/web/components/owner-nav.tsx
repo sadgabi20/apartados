@@ -6,7 +6,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import styles from "./owner-nav.module.css";
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001";
@@ -26,6 +26,7 @@ interface Me {
 
 export default function OwnerNav({ currentSlug }: { currentSlug?: string }) {
   const router = useRouter();
+  const pathname = usePathname();
   const [me, setMe] = useState<Me | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
 
@@ -56,7 +57,18 @@ export default function OwnerNav({ currentSlug }: { currentSlug?: string }) {
         {me && me.businesses.length > 0 && (
           <label className={styles.switcher}>
             Negocio:{" "}
-            <select value={selected} onChange={(e) => router.push(`/negocio/${e.target.value}`)}>
+            <select
+              value={selected}
+              onChange={(e) => {
+                // Cambiar de negocio conserva la sección actual (issue #49).
+                const section = pathname.endsWith("/cita")
+                  ? `/negocio/${e.target.value}/cita`
+                  : pathname.endsWith("/ajustes") && pathname.startsWith("/negocio/")
+                    ? `/negocio/${e.target.value}/ajustes`
+                    : `/dashboard?slug=${e.target.value}`;
+                router.push(section);
+              }}
+            >
               {me.businesses.map((b) => (
                 <option key={b.id} value={b.slug}>
                   {b.name}
@@ -73,6 +85,9 @@ export default function OwnerNav({ currentSlug }: { currentSlug?: string }) {
           {settingsOpen && (
             <div className={styles.menu}>
               {me && <p>{me.user.name ?? me.user.email}</p>}
+              <p>
+                <a href="/dashboard/ajustes">Ajustes generales</a>
+              </p>
               <p>
                 <a href="/onboarding">Crear otro negocio</a>
               </p>

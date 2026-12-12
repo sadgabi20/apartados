@@ -51,7 +51,7 @@ hold de 10 min**. Los 4 pasos corresponden a los endpoints
   traslapes se revisan contra ese tramo completo, no solo contra la
   duración real. Sin configurar, el horario es el histórico: periodos
   de 1 h de **10:00 a 18:00**. El negocio lo ajusta en
-  `/negocio/[slug]`, sección "Horario de servicio" (rango único para
+  `/negocio/[slug]/ajustes`, sección "Horario de servicio" (rango único para
   todos los días).
 - **Con Google conectado**: se consulta `freeBusy` del calendario del negocio
   y se quitan los huecos ocupados (las citas guardadas también se quitan,
@@ -91,7 +91,7 @@ hold de 10 min**. Los 4 pasos corresponden a los endpoints
 
 | | Anónima (cliente) | Manual (negocio) |
 | --- | --- | --- |
-| Quién la crea | Cualquier visitante en `/b/[slug]` | El dueño en `/negocio/[slug]`, con sesión |
+| Quién la crea | Cualquier visitante en `/b/[slug]` | El dueño en `/negocio/[slug]/cita`, con sesión |
 | Hold | 10 min | 60 min |
 | Cliente | Solo nombre y teléfono sueltos | Solo nombre y teléfono sueltos |
 | Cuenta | Sin `customerUserId` | Sin `customerUserId` |
