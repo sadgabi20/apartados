@@ -1,28 +1,28 @@
-// Barra superior del dueño (issue #49): header limpio, solo el botón
-// para desplegar/colapsar la sidebar. El selector de negocio vive en
-// la sidebar (OwnerShell) y la cuenta/sesión en la sección Ajustes.
+// Barra superior del dueño (issue #49): solo existe en móvil, con la
+// hamburguesa que abre la sidebar como drawer. En desktop no hay
+// header: el toggle de colapso vive dentro de la sidebar (OwnerShell)
+// y la X de cierre del drawer también. El selector de negocio vive en
+// la sidebar y la cuenta/sesión en la sección Ajustes.
 "use client";
 
 import styles from "./owner-nav.module.css";
 
 export default function OwnerNav({
-  onToggleSidebar,
+  onOpenSidebar,
   sidebarExpanded,
 }: {
-  // En móvil abre el drawer y en desktop colapsa a riel de iconos;
-  // lo decide el shell según el ancho.
-  onToggleSidebar?: () => void;
+  onOpenSidebar?: () => void;
   sidebarExpanded?: boolean;
 }) {
   return (
     <header className={styles.header}>
       <div className={styles.headerInner}>
-        {onToggleSidebar && (
+        {onOpenSidebar && (
           <button
             type="button"
             className={styles.toggleBtn}
-            onClick={onToggleSidebar}
-            aria-label="Mostrar u ocultar el menú"
+            onClick={onOpenSidebar}
+            aria-label="Mostrar el menú"
             aria-expanded={sidebarExpanded}
           >
             <svg
@@ -37,8 +37,7 @@ export default function OwnerNav({
               aria-hidden="true"
               focusable="false"
             >
-              <rect x="3.5" y="4.5" width="17" height="15" rx="2" />
-              <path d="M9.5 4.5v15" />
+              <path d="M4 6.5h16M4 12h16M4 17.5h16" />
             </svg>
           </button>
         )}

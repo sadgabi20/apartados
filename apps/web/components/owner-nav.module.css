@@ -1,8 +1,10 @@
-/* Barra superior del dueño (issue #49): header limpio con el botón de
-   despliegue de la sidebar. Vive dentro de PageShell, así que usa las
-   variables --apt-* de .landing. */
+/* Barra superior del dueño (issue #49): solo en móvil, con la
+   hamburguesa que abre el drawer. En desktop no hay header (el toggle
+   de colapso vive dentro de la sidebar). Vive dentro de PageShell,
+   así que usa las variables --apt-* de .landing. */
 
 .header {
+  display: none;
   position: sticky;
   top: 0;
   z-index: 10;
@@ -38,6 +40,10 @@
 }
 
 @media (max-width: 900px) {
+  .header {
+    display: block;
+  }
+
   .headerInner {
     padding: 12px 20px;
   }
