@@ -1,4 +1,4 @@
-// Ajustes generales (issue #49): la cuenta del dueño y la gestión de
+// Ajustes (issue #49): la cuenta del dueño y la gestión de
 // negocios (crear otro, ir a los ajustes de cada uno, cerrar sesión).
 // Sin sesión, a /login. La web solo llama a apps/api.
 "use client";
@@ -52,7 +52,7 @@ function GeneralSettingsContent() {
   return (
     <OwnerShell>
       <div className={styles.app}>
-        <h1 className={styles.appTitle}>Ajustes generales</h1>
+        <h1 className={styles.appTitle}>Ajustes</h1>
         {loading && <p className={styles.appSubtitle}>Cargando…</p>}
         {!loading && !me && (
           <p className={styles.error}>No se pudo contactar a la API (¿corre en :3001?).</p>
@@ -74,7 +74,7 @@ function GeneralSettingsContent() {
               {me.businesses.length === 0 && <p>Aún no tienes negocios.</p>}
               {me.businesses.map((b) => (
                 <p key={b.id} className={styles.kv}>
-                  {b.name} — <a href={`/negocio/${b.slug}/ajustes`}>ajustes</a> ·{" "}
+                  {b.name} — <a href={`/negocio/${b.slug}/ajustes`}>gestionar negocio</a> ·{" "}
                   <a href={`/negocio/${b.slug}/cita`}>generar cita</a>
                 </p>
               ))}

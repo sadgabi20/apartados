@@ -1,4 +1,4 @@
-// Ajustes del negocio (issue #49): agenda pública/privada, calendario,
+// Gestionar negocio (issue #49): agenda pública/privada, calendario,
 // datos, horario de servicio, cuenta de pagos, Fidelidad y eliminar.
 // La cita manual vive en /negocio/[slug]/cita (ManualBooking).
 // La web NUNCA toca Pey ni Google directo: solo llama a apps/api.
@@ -261,7 +261,7 @@ function BusinessSettingsContent() {
   return (
     <OwnerShell currentSlug={slug}>
       <div className={styles.app}>
-        <h1 className={styles.appTitle}>Ajustes — {business?.name ?? slug}</h1>
+        <h1 className={styles.appTitle}>Gestionar negocio — {business?.name ?? slug}</h1>
         {loadError && <p className={styles.error}>{loadError}</p>}
         {calendarStatus === "connected" && (
           <p className={`${styles.notice} ${styles.noticeOk}`}>Calendario conectado ✓</p>

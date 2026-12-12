@@ -1,7 +1,7 @@
 // Resumen del dueño (auth Fase 2; issue #49: dashboard por páginas con
 // sidebar — esta es la página de overview). Layout persistente con
 // selector rápido de negocio (OwnerNav, arriba) — NO una lista de
-// negocios; la gestión vive en Ajustes generales.
+// negocios; la gestión vive en Ajustes.
 // Sin sesión, a /login. Sin negocios, invita a crear el primero.
 "use client";
 
@@ -140,7 +140,7 @@ function DashboardContent() {
                 Generar cita
               </a>
               <a className={styles.btnLink} href={`/negocio/${active.slug}/ajustes`}>
-                Ajustes del negocio
+                Gestionar negocio
               </a>
               {active.agendaVisibility === "public" && (
                 <a className={styles.btnLink} href={`/b/${active.slug}`}>

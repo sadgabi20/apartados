@@ -4,13 +4,13 @@
 // Apartados). La sidebar es desplegable en ambas plataformas: en
 // desktop se colapsa a un riel de solo iconos y en móvil se esconde
 // fuera de pantalla y se abre como drawer con el botón hamburguesa.
-// El selector rápido de negocio y el botón Ajustes quedan en la barra
-// superior del contenido (OwnerNav); sin lista de negocios en el
-// resumen (decisión 2026-11-23).
+// El selector rápido de negocio vive arriba de la navegación en la
+// sidebar; el header queda limpio, solo con el botón de despliegue
+// (OwnerNav). Sin lista de negocios en el resumen (decisión 2026-11-23).
 "use client";
 
 import { ReactNode, useEffect, useState } from "react";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import OwnerNav from "./owner-nav";
 import PageShell from "./landing/PageShell";
 import styles from "./owner-shell.module.css";
@@ -102,7 +102,8 @@ export default function OwnerShell({
   children: ReactNode;
 }) {
   const pathname = usePathname();
-  const [firstSlug, setFirstSlug] = useState<string | null>(null);
+  const router = useRouter();
+  const [businesses, setBusinesses] = useState<{ id: string; slug: string; name: string }[]>([]);
   // Colapso en desktop (riel de iconos) y drawer en móvil. El estado
   // inicial es expandido/cerrado para que el render del servidor y el
   // primer render del cliente coincidan; la preferencia guardada se
@@ -138,17 +139,17 @@ export default function OwnerShell({
     };
   }, [drawerOpen]);
 
-  // Sin slug explícito (p. ej. Ajustes generales), el sidebar apunta al
-  // primer negocio del dueño para que Generar cita / Ajustes sigan a mano.
+  // Negocios del dueño para el selector de la sidebar. Sin slug
+  // explícito (p. ej. Ajustes), la navegación apunta al primer negocio
+  // para que Generar cita / Gestionar negocio sigan a mano.
   useEffect(() => {
-    if (currentSlug) return;
     fetch(`${API}/auth/me`, { credentials: "include" })
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
-        if (d?.businesses?.[0]) setFirstSlug(d.businesses[0].slug);
+        if (d?.businesses) setBusinesses(d.businesses);
       })
       .catch(() => undefined);
-  }, [currentSlug]);
+  }, []);
 
   function toggleSidebar() {
     // El mismo botón: en móvil abre/cierra el drawer; en desktop
@@ -167,7 +168,8 @@ export default function OwnerShell({
     }
   }
 
-  const slug = currentSlug ?? firstSlug;
+  const slug = currentSlug ?? businesses[0]?.slug;
+  const activeBusiness = businesses.find((b) => b.slug === slug);
   const links = [
     {
       href: slug ? `/dashboard?slug=${slug}` : "/dashboard",
@@ -185,7 +187,7 @@ export default function OwnerShell({
           },
           {
             href: `/negocio/${slug}/ajustes`,
-            label: "Ajustes del negocio",
+            label: "Gestionar negocio",
             icon: ICONS.negocio,
             active: pathname === `/negocio/${slug}/ajustes`,
           },
@@ -193,7 +195,7 @@ export default function OwnerShell({
       : []),
     {
       href: "/dashboard/ajustes",
-      label: "Ajustes generales",
+      label: "Ajustes",
       icon: ICONS.ajustes,
       active: pathname === "/dashboard/ajustes",
     },
@@ -221,6 +223,48 @@ export default function OwnerShell({
               {ICONS.cerrar}
             </button>
           </div>
+          {businesses.length > 0 && (
+            <div className={styles.switcherWrap}>
+              <label className={styles.switcher}>
+                <span className={styles.switcherLabel}>Negocio</span>
+                <select
+                  value={slug ?? ""}
+                  onChange={(e) => {
+                    // Cambiar de negocio conserva la sección actual (#49).
+                    const next = e.target.value;
+                    const section = pathname.endsWith("/cita")
+                      ? `/negocio/${next}/cita`
+                      : pathname.endsWith("/ajustes") && pathname.startsWith("/negocio/")
+                        ? `/negocio/${next}/ajustes`
+                        : `/dashboard?slug=${next}`;
+                    setDrawerOpen(false);
+                    router.push(section);
+                  }}
+                >
+                  {businesses.map((b) => (
+                    <option key={b.id} value={b.slug}>
+                      {b.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {/* En el riel de iconos el selector se reduce a la inicial
+                  del negocio; al tocarla la sidebar se expande. */}
+              <button
+                type="button"
+                className={styles.switcherAvatar}
+                onClick={() => setCollapsed(false)}
+                title={activeBusiness ? `Negocio: ${activeBusiness.name}` : "Negocio"}
+                aria-label={
+                  activeBusiness
+                    ? `Negocio actual: ${activeBusiness.name}. Expandir para cambiar`
+                    : "Expandir para elegir negocio"
+                }
+              >
+                {(activeBusiness?.name ?? "?").trim().charAt(0).toUpperCase()}
+              </button>
+            </div>
+          )}
           <nav className={styles.nav}>
             {links.map((l) => (
               <a
@@ -246,7 +290,6 @@ export default function OwnerShell({
         />
         <div className={styles.mainColumn}>
           <OwnerNav
-            currentSlug={slug ?? undefined}
             onToggleSidebar={toggleSidebar}
             sidebarExpanded={drawerOpen || !collapsed}
           />

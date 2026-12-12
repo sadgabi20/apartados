@@ -67,6 +67,66 @@
   cursor: pointer;
 }
 
+/* Selector rápido de negocio, arriba de la navegación. */
+.switcherWrap {
+  padding: 0 4px;
+}
+
+.switcher {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.switcherLabel {
+  padding: 0 10px;
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--apt-text-body);
+}
+
+.switcher select {
+  width: 100%;
+  padding: 11px 12px;
+  border: 1px solid var(--apt-border);
+  border-radius: 12px;
+  background: #fdfbf6;
+  color: var(--apt-text-main);
+  font-family: var(--font-body), Georgia, serif;
+  font-size: 16px;
+  line-height: 24px;
+  cursor: pointer;
+}
+
+.switcher select:focus {
+  outline: 2px solid var(--apt-accent);
+  outline-offset: 1px;
+}
+
+/* Inicial del negocio: solo en el riel de iconos (desktop colapsada). */
+.switcherAvatar {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 46px;
+  margin: 0 auto;
+  padding: 0;
+  border: 1px solid var(--apt-border);
+  border-radius: 50%;
+  background: var(--apt-surface);
+  color: var(--apt-text-main);
+  font-family: var(--font-display), Georgia, serif;
+  font-weight: 600;
+  font-size: 20px;
+  cursor: pointer;
+}
+
+.switcherAvatar:hover {
+  border-color: var(--apt-accent);
+}
+
 .nav {
   display: flex;
   flex-direction: column;
@@ -170,6 +230,14 @@
 
   .collapsed .linkLabel {
     display: none;
+  }
+
+  .collapsed .switcher {
+    display: none;
+  }
+
+  .collapsed .switcherAvatar {
+    display: inline-flex;
   }
 }
 
