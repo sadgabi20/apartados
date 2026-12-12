@@ -1,0 +1,79 @@
+/* Sidebar del dashboard (issue #49). Vive dentro de PageShell: usa las
+   variables --apt-* de .landing, misma crema/tierra y serif. */
+
+.layout {
+  display: flex;
+  gap: 32px;
+  width: 100%;
+  max-width: 1090px;
+  margin: 0 auto;
+  padding: 32px 24px 64px;
+  box-sizing: border-box;
+}
+
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 0 0 200px;
+}
+
+.link {
+  padding: 10px 14px;
+  border-radius: 8px;
+  color: var(--apt-text-body);
+  font-size: 17px;
+  line-height: 24px;
+  text-decoration: none;
+}
+
+.link:hover {
+  background: var(--apt-surface);
+  color: var(--apt-text-main);
+}
+
+.linkActive {
+  background: var(--apt-surface);
+  color: var(--apt-text-main);
+  font-weight: 600;
+  box-shadow: inset 3px 0 0 var(--apt-accent);
+}
+
+.content {
+  flex: 1;
+  min-width: 0;
+}
+
+/* El .app de secondary.module.css ya trae max-width y padding propios;
+   dentro del shell el ancho lo manda la columna de contenido. */
+.content > div {
+  max-width: none;
+  padding: 0;
+  margin: 0;
+}
+
+@media (max-width: 768px) {
+  .layout {
+    flex-direction: column;
+    gap: 16px;
+    padding: 20px 16px 48px;
+  }
+
+  .sidebar {
+    flex: none;
+    flex-direction: row;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .link {
+    white-space: nowrap;
+    padding: 8px 12px;
+    font-size: 16px;
+  }
+
+  .linkActive {
+    box-shadow: inset 0 -3px 0 var(--apt-accent);
+  }
+}
