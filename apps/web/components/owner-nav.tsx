@@ -24,7 +24,17 @@ interface Me {
   businesses: MeBusiness[];
 }
 
-export default function OwnerNav({ currentSlug }: { currentSlug?: string }) {
+export default function OwnerNav({
+  currentSlug,
+  onToggleSidebar,
+  sidebarExpanded,
+}: {
+  currentSlug?: string;
+  // Botón hamburguesa/colapso de la sidebar (issue #49): en móvil abre
+  // el drawer y en desktop colapsa a riel de iconos; lo decide el shell.
+  onToggleSidebar?: () => void;
+  sidebarExpanded?: boolean;
+}) {
   const router = useRouter();
   const pathname = usePathname();
   const [me, setMe] = useState<Me | null>(null);
@@ -51,9 +61,31 @@ export default function OwnerNav({ currentSlug }: { currentSlug?: string }) {
   return (
     <header className={styles.header}>
       <div className={styles.headerInner}>
-        <a href="/dashboard" className={styles.brand}>
-          Apartados
-        </a>
+        {onToggleSidebar && (
+          <button
+            type="button"
+            className={styles.toggleBtn}
+            onClick={onToggleSidebar}
+            aria-label="Mostrar u ocultar el menú"
+            aria-expanded={sidebarExpanded}
+          >
+            <svg
+              viewBox="0 0 24 24"
+              width="22"
+              height="22"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <rect x="3.5" y="4.5" width="17" height="15" rx="2" />
+              <path d="M9.5 4.5v15" />
+            </svg>
+          </button>
+        )}
         {me && me.businesses.length > 0 && (
           <label className={styles.switcher}>
             Negocio:{" "}
