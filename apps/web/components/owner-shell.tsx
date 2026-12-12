@@ -5,8 +5,11 @@
 // desktop se colapsa a un riel de solo iconos y en móvil se esconde
 // fuera de pantalla y se abre como drawer con el botón hamburguesa.
 // El selector rápido de negocio vive arriba de la navegación en la
-// sidebar; el header queda limpio, solo con el botón de despliegue
-// (OwnerNav). Sin lista de negocios en el resumen (decisión 2026-11-23).
+// sidebar, con el logo junto al título y el toggle de colapso dentro
+// de la sidebar, pegado a su borde derecho; Ajustes va hasta abajo,
+// separado de la navegación principal. En móvil el header solo trae
+// la hamburguesa que abre el drawer (OwnerNav) y la X vive dentro de
+// la sidebar. Sin lista de negocios en el resumen (decisión 2026-11-23).
 "use client";
 
 import { ReactNode, useEffect, useState } from "react";
@@ -73,12 +76,24 @@ const ICONS = {
       }
     />
   ),
+  // Engrane típico de ajustes (antes parecía un sol).
   ajustes: (
     <Icon
       d={
         <>
-          <circle cx="12" cy="12" r="3.2" />
-          <path d="M12 3.5v3M12 17.5v3M3.5 12h3M17.5 12h3M6 6l2.1 2.1M15.9 15.9 18 18M18 6l-2.1 2.1M8.1 15.9 6 18" />
+          <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" />
+          <circle cx="12" cy="12" r="3" />
+        </>
+      }
+    />
+  ),
+  // Toggle de colapso (panel lateral), dentro de la sidebar.
+  panel: (
+    <Icon
+      d={
+        <>
+          <rect x="3.5" y="4.5" width="17" height="15" rx="2" />
+          <path d="M9.5 4.5v15" />
         </>
       }
     />
@@ -151,21 +166,17 @@ export default function OwnerShell({
       .catch(() => undefined);
   }, []);
 
-  function toggleSidebar() {
-    // El mismo botón: en móvil abre/cierra el drawer; en desktop
-    // colapsa/expande a riel de iconos. El corte coincide con el CSS.
-    if (window.matchMedia("(max-width: 900px)").matches) {
-      setDrawerOpen((v) => !v);
-    } else {
-      setCollapsed((v) => {
-        try {
-          window.localStorage.setItem(COLLAPSED_KEY, v ? "0" : "1");
-        } catch {
-          // Ver arriba: sin persistencia no pasa nada.
-        }
-        return !v;
-      });
-    }
+  function toggleCollapsed() {
+    // Toggle dentro de la sidebar (solo desktop; en móvil está oculto
+    // y el drawer se abre con la hamburguesa del header).
+    setCollapsed((v) => {
+      try {
+        window.localStorage.setItem(COLLAPSED_KEY, v ? "0" : "1");
+      } catch {
+        // Ver arriba: sin persistencia no pasa nada.
+      }
+      return !v;
+    });
   }
 
   const slug = currentSlug ?? businesses[0]?.slug;
@@ -193,13 +204,28 @@ export default function OwnerShell({
           },
         ]
       : []),
-    {
-      href: "/dashboard/ajustes",
-      label: "Ajustes",
-      icon: ICONS.ajustes,
-      active: pathname === "/dashboard/ajustes",
-    },
   ];
+  // Ajustes va hasta abajo de la sidebar, separado de la navegación
+  // principal (tipo Brevo, Settings al fondo).
+  const ajustesLink = {
+    href: "/dashboard/ajustes",
+    label: "Ajustes",
+    icon: ICONS.ajustes,
+    active: pathname === "/dashboard/ajustes",
+  };
+  const renderLink = (l: (typeof links)[number]) => (
+    <a
+      key={l.href}
+      href={l.href}
+      className={`${styles.link} ${l.active ? styles.linkActive : ""}`}
+      aria-current={l.active ? "page" : undefined}
+      title={collapsed ? l.label : undefined}
+      aria-label={l.label}
+    >
+      <span className={styles.linkIcon}>{l.icon}</span>
+      <span className={styles.linkLabel}>{l.label}</span>
+    </a>
+  );
 
   return (
     <PageShell showNav={false}>
@@ -212,8 +238,27 @@ export default function OwnerShell({
         >
           <div className={styles.brandRow}>
             <a href="/dashboard" className={styles.brand} title="Apartados">
-              Apartados
+              {/* Marca recortada del logo real (header-logo.svg es
+                  marca + wordmark; el contenedor deja ver solo la
+                  marca). Al colapsar queda solo el logo, sin texto. */}
+              <span className={styles.brandMark} aria-hidden="true">
+                <img src="/header-logo.svg" alt="" width={982} height={188} />
+              </span>
+              <span className={styles.brandText}>Apartados</span>
             </a>
+            {/* Toggle de colapso dentro de la sidebar, pegado a la
+                derecha (solo desktop). */}
+            <button
+              type="button"
+              className={styles.toggleSidebar}
+              onClick={toggleCollapsed}
+              aria-label={collapsed ? "Expandir el menú" : "Colapsar el menú"}
+              aria-expanded={!collapsed}
+              title={collapsed ? "Expandir el menú" : "Colapsar el menú"}
+            >
+              {ICONS.panel}
+            </button>
+            {/* X de cierre del drawer (solo móvil), dentro de la sidebar. */}
             <button
               type="button"
               className={styles.closeDrawer}
@@ -266,19 +311,8 @@ export default function OwnerShell({
             </div>
           )}
           <nav className={styles.nav}>
-            {links.map((l) => (
-              <a
-                key={l.href}
-                href={l.href}
-                className={`${styles.link} ${l.active ? styles.linkActive : ""}`}
-                aria-current={l.active ? "page" : undefined}
-                title={collapsed ? l.label : undefined}
-                aria-label={l.label}
-              >
-                <span className={styles.linkIcon}>{l.icon}</span>
-                <span className={styles.linkLabel}>{l.label}</span>
-              </a>
-            ))}
+            {links.map(renderLink)}
+            <div className={styles.navBottom}>{renderLink(ajustesLink)}</div>
           </nav>
         </aside>
         <button
@@ -290,8 +324,8 @@ export default function OwnerShell({
         />
         <div className={styles.mainColumn}>
           <OwnerNav
-            onToggleSidebar={toggleSidebar}
-            sidebarExpanded={drawerOpen || !collapsed}
+            onOpenSidebar={() => setDrawerOpen(true)}
+            sidebarExpanded={drawerOpen}
           />
           <div className={styles.content}>{children}</div>
         </div>

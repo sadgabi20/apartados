@@ -39,18 +39,62 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 0 12px;
+  /* Sin padding a la derecha: el toggle va pegado al borde. */
+  padding: 0 0 0 12px;
   min-height: 34px;
 }
 
 .brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
   font-family: var(--font-display), Georgia, serif;
   font-weight: 600;
-  font-size: 25px;
+  font-size: 22px;
   line-height: 1.3;
   color: var(--apt-text-main);
   text-decoration: none;
   white-space: nowrap;
+}
+
+/* Marca del logo: header-logo.svg es marca + wordmark (982x188) y la
+   marca ocupa los primeros ~252px; el contenedor recorta el resto. */
+.brandMark {
+  display: inline-block;
+  flex: 0 0 auto;
+  width: 38px;
+  height: 28px;
+  overflow: hidden;
+}
+
+.brandMark img {
+  display: block;
+  height: 28px;
+  width: auto;
+  max-width: none;
+}
+
+/* Toggle de colapso dentro de la sidebar, pegado a la derecha
+   (solo desktop; en móvil manda la hamburguesa del header + la X). */
+.toggleSidebar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 38px;
+  height: 38px;
+  margin-left: auto;
+  padding: 0;
+  border: 1px solid var(--apt-border);
+  border-radius: 10px;
+  background: #fdfbf6;
+  color: var(--apt-text-main);
+  cursor: pointer;
+}
+
+.toggleSidebar:hover {
+  border-color: var(--apt-accent);
 }
 
 .closeDrawer {
@@ -129,8 +173,17 @@
 
 .nav {
   display: flex;
+  flex: 1;
   flex-direction: column;
   gap: 6px;
+  min-height: 0;
+}
+
+/* Ajustes hasta abajo, separado de la navegación principal. */
+.navBottom {
+  margin-top: auto;
+  padding-top: 14px;
+  border-top: 1px solid var(--apt-border);
 }
 
 .link {
@@ -209,17 +262,28 @@
   }
 
   .collapsed .brandRow {
+    flex-direction: column;
     justify-content: center;
+    gap: 14px;
     padding: 0;
   }
 
-  /* La marca se reduce a su inicial para que quepa en el riel. */
-  .collapsed .brand {
-    font-size: 0;
+  /* Al colapsar, el título se cambia por el logo: solo la marca. */
+  .collapsed .brandText {
+    display: none;
   }
 
-  .collapsed .brand::first-letter {
-    font-size: 25px;
+  .collapsed .brandMark {
+    width: 52px;
+    height: 39px;
+  }
+
+  .collapsed .brandMark img {
+    height: 39px;
+  }
+
+  .collapsed .toggleSidebar {
+    margin-left: 0;
   }
 
   .collapsed .link {
@@ -264,6 +328,13 @@
 
   .closeDrawer {
     display: inline-flex;
+    margin-left: auto;
+  }
+
+  /* En móvil no hay toggle de colapso: hamburguesa en el header para
+     abrir y X dentro del drawer para cerrar. */
+  .toggleSidebar {
+    display: none;
   }
 
   .backdrop {
