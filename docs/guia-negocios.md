@@ -95,6 +95,12 @@ CLABE cuanto antes. No hay un plazo oficial de validación: la página dice
 
 - **Editar el nombre** del negocio: en `/negocio/[slug]`, sección "Datos
   del negocio". El slug no se puede cambiar: rompería tus links.
+- **Horario de servicio**: en la misma página, sección "Horario de
+  servicio". Configuras apertura, cierre (el mismo rango todos los
+  días) y cada cuánto se ofrecen las citas (el periodo: cada 15, 30,
+  60 min…). Una cita aparta los periodos que cubre su duración: un
+  servicio de 40 min con periodos de 30 aparta dos periodos. Si no
+  configuras nada, tu horario es de 10:00 a 18:00 con citas cada hora.
 - **Eliminar el negocio**: en la zona de peligro de la misma página, en
   dos pasos (botón → "¿Seguro?" → se borra). Borra servicios, citas y
   pagos, la conexión de Google, la cuenta de pagos y la campaña de

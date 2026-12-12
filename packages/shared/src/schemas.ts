@@ -1,5 +1,60 @@
 import { z } from "zod";
 
+// Teléfono con código de país (issue #45): se guarda siempre en
+// formato internacional (+52 + 10 dígitos para México). La web manda
+// ya ese formato (selector de código, +52 por defecto); la cita
+// manual del negocio puede seguir escribiendo el número libre
+// (10 dígitos, con espacios, con el 52 pegado) y aquí se normaliza.
+// La comparación al reclamar una cita usa los últimos 10 dígitos
+// (phoneKey en bookings.ts), así que el formato internacional no la
+// rompe. La web duplica esta lógica en apps/web/lib/phone.ts porque
+// no depende de @apartados/shared (igual que isValidClabe).
+export function normalizePhone(raw: string): string | null {
+  const trimmed = raw.trim();
+  const digits = trimmed.replace(/\D/g, "");
+  let international: string;
+  if (trimmed.startsWith("+")) {
+    // +521… (formato móvil viejo de México) → +52 + 10 dígitos.
+    international =
+      digits.length === 13 && digits.startsWith("521")
+        ? `+52${digits.slice(3)}`
+        : `+${digits}`;
+  } else if (digits.length === 10) {
+    international = `+52${digits}`;
+  } else if (digits.length === 12 && digits.startsWith("52")) {
+    international = `+${digits}`;
+  } else if (digits.length === 11 && digits.startsWith("1")) {
+    international = `+${digits}`;
+  } else if (
+    digits.length === 13 &&
+    (digits.startsWith("044") || digits.startsWith("045"))
+  ) {
+    // Marcación vieja de México (044/045 + 10 dígitos).
+    international = `+52${digits.slice(3)}`;
+  } else {
+    return null;
+  }
+  const totalDigits = international.length - 1;
+  if (totalDigits < 7 || totalDigits > 15) return null;
+  // México y EE. UU./Canadá: número nacional de 10 dígitos exactos.
+  if (international.startsWith("+52") && totalDigits !== 12) return null;
+  if (international.startsWith("+1") && totalDigits !== 11) return null;
+  return international;
+}
+
+const phoneSchema = z.string().transform((raw, ctx) => {
+  const normalized = normalizePhone(raw);
+  if (!normalized) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message:
+        "Teléfono inválido: escribe tu número a 10 dígitos (con código de país si no es de México)",
+    });
+    return z.NEVER;
+  }
+  return normalized;
+});
+
 export const createAppointmentSchema = z.object({
   businessId: z.string(),
   serviceId: z.string(),
@@ -7,25 +62,40 @@ export const createAppointmentSchema = z.object({
   // manda tal cual; sin esto, .datetime() solo acepta Z y la reserva fallaba.
   startAt: z.string().datetime({ offset: true }),
   customerName: z.string().min(1),
-  customerPhone: z.string().min(1),
+  customerPhone: phoneSchema,
   // Quién crea la cita: el cliente (autoservicio, hold 10 min) o el
   // negocio (flujo manual por WhatsApp, hold 60 min).
   source: z.enum(["customer", "business"]).optional().default("customer"),
 });
 
-// PATCH /businesses/:slug — editar negocio. Ambos campos opcionales,
-// pero al menos uno debe venir (el toggle actual manda solo
-// agendaVisibility y debe seguir funcionando). El slug NO se edita:
-// rompería los links existentes (/b/[slug], /negocio/[slug]).
+// PATCH /businesses/:slug — editar negocio. Todos los campos son
+// opcionales, pero al menos uno debe venir (el toggle de visibilidad
+// manda solo agendaVisibility y debe seguir funcionando). El slug NO
+// se edita: rompería los links existentes (/b/[slug], /negocio/[slug]).
+// Horario de servicio (issue #47): minutos desde medianoche hora de
+// Ciudad de México y tamaño del periodo. La validación cruzada
+// (cierre después de apertura, periodo que cabe en el rango) va en la
+// ruta, porque un PATCH parcial se valida contra los valores guardados.
 export const updateBusinessSchema = z
   .object({
     // Nombre: con trim; vacío tras trim = inválido.
     name: z.string().trim().min(1).max(100).optional(),
     agendaVisibility: z.enum(["public", "private"]).optional(),
+    openMinutes: z.number().int().min(0).max(1439).optional(),
+    closeMinutes: z.number().int().min(1).max(1440).optional(),
+    slotMinutes: z.number().int().min(5).max(240).optional(),
   })
-  .refine((d) => d.name !== undefined || d.agendaVisibility !== undefined, {
-    message: "Nada que actualizar",
-  });
+  .refine(
+    (d) =>
+      d.name !== undefined ||
+      d.agendaVisibility !== undefined ||
+      d.openMinutes !== undefined ||
+      d.closeMinutes !== undefined ||
+      d.slotMinutes !== undefined,
+    {
+      message: "Nada que actualizar",
+    },
+  );
 
 // Auth Fase 2 — crear negocio + primer servicio (POST /businesses).
 // agendaVisibility es OBLIGATORIA, sin default: al crear un negocio se
@@ -54,7 +124,7 @@ export const createChargeSchema = z.object({
 export const updateProfileSchema = z
   .object({
     name: z.string().trim().min(1).max(100).optional(),
-    phone: z.string().trim().min(1).max(20).optional(),
+    phone: phoneSchema.optional(),
   })
   .refine((d) => d.name !== undefined || d.phone !== undefined, {
     message: "Nada que actualizar",
